@@ -518,7 +518,7 @@ function* moveWithArtefact(g,id){
   const p=g.P[id],entries=g.E.filter(x=>!g.P[x.pid].left&&g.P[x.pid].played.includes(x.card));
   if(!p.hand.length||!entries.length)return;
   const cost=yield* R.location(g,id,'Артефакт · скиньте карту з руки',p.hand);
-  const target=yield* R.ask(g,id,'Кого перемістити?',entries,x=>g.names[x.pid]+' · '+g.locs[x.loc][0]);
+  const target=yield* R.ask(g,id,'Кого перемістити?',entries,x=>g.names[x.pid]+' · '+g.locs[x.loc][0],false,x=>({slot:x.loc,caption:g.names[x.pid]}));
   const to=yield* R.location(g,id,'Оберіть суміжну локацію',HZ.near([target.loc]));
   p.disc.push(p.hand.splice(p.hand.indexOf(cost),1)[0]);
   g.P[target.pid].at[target.card]=to;
@@ -770,7 +770,7 @@ function* resolve(g, room) {
       let entry=free[0];
       const same=free.filter(x=>x.pid===entry.pid);
       if(same.length>1&&P[entry.pid].mode==='artefact')
-        entry=yield* R.ask(g,entry.pid,'Артефакт · яку локацію розвідати першою?',same,x=>g.locs[x.loc][0]);
+        entry=yield* R.ask(g,entry.pid,'Артефакт · яку локацію розвідати першою?',same,x=>g.locs[x.loc][0],false,x=>({slot:x.loc}));
       entry.done1=true;
       yield* choose(g,room,entry);
     }

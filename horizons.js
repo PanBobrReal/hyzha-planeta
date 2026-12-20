@@ -28,7 +28,7 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
   function give(g,p,i){g.reserve[i]--;g.taken[i]=true;p.hand.push(i)}
   function* maze(room,e){
     const g=room.g,m=g.maze,id=e.pid,p=g.P[id],slots=revealable(g);
-    const choice=yield* ask(g,id,'Лабіринт',[...(slots.length?['open']:[]),...available(g,p)],i=>i==='open'?'Відкрити нову локацію':'Взяти «'+g.locs[i][0]+'»');
+    const choice=yield* ask(g,id,'Лабіринт',[...(slots.length?['open']:[]),...available(g,p)],i=>i==='open'?'Відкрити нову локацію':'Взяти «'+g.locs[i][0]+'»',false,i=>i==='open'?null:{slot:i,caption:'Взяти'});
     if(!choice)return;
     if(choice!=='open'){give(g,p,choice);return}
     let slot,card,discard;
@@ -44,13 +44,14 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
         options.splice(0,options.length,pair,other);valid.push(pair);
       }
       const label=x=>x.n+' · '+LOCD[x.key][0]+' — '+LOCD[x.key][1];
-      card=yield* ask(g,id,'Відкрийте локацію без повтору номера на полі',valid,label);
+      const preview=x=>({number:x.n,key:x.key,name:LOCD[x.key][0],text:LOCD[x.key][1]});
+      card=yield* ask(g,id,'Відкрийте локацію без повтору номера на полі',valid,label,false,preview);
       take(options,card);
-      discard=yield* ask(g,id,'Скиньте локацію без повтору номера у скиді',options.filter(x=>!out.includes(x.n)),label);
+      discard=yield* ask(g,id,'Скиньте локацію без повтору номера у скиді',options.filter(x=>!out.includes(x.n)),label,false,preview);
       take(options,discard);m.pile.push(...options);
-      slot=yield* ask(g,id,'Розмістіть відкриту локацію',slots,x=>'Під «'+g.locs[x-5][0]+'»');
+      slot=yield* ask(g,id,'Розмістіть відкриту локацію',slots,x=>'Під «'+g.locs[x-5][0]+'»',false,x=>({slot:x}));
     }else{
-      slot=yield* ask(g,id,'Яку карту відкрити?',slots,x=>'Під «'+g.locs[x-5][0]+'»');
+      slot=yield* ask(g,id,'Яку карту відкрити?',slots,x=>'Під «'+g.locs[x-5][0]+'»',false,x=>({slot:x}));
       card=m.pile[slot-6];m.pile[slot-6]=null;
     }
     m.numbers[slot]=card.n;g.ids[slot]=card.key;g.locs[slot]=LOCD[card.key];

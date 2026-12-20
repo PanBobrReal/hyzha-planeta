@@ -25,9 +25,9 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     r.dna+=change;
     if(change)L(g,'ДНК Істоти '+(change>0?'+':'')+change+' · разом '+r.dna);
   }
-  function* ask(g,pid,title,values,label=String,optional=false){
+  function* ask(g,pid,title,values,label=String,optional=false,preview=null){
     if(!values.length||g.over||g.P[pid]?.left)return optional?null:values[0];
-    const options=values.map(x=>({label:label(x),card:Object.hasOwn(D,x)?x:null}));
+    const options=values.map(x=>({label:label(x),card:Object.hasOwn(D,x)?x:null,...(preview?{place:preview(x)}:{})}));
     if(optional)options.push({label:'Пропустити'});
     const seq=g.nid++;
     for(;;){
@@ -36,7 +36,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     }
   }
   const yes=function*(g,id,title){return yield* ask(g,id,title,[true],()=> 'Так',true)};
-  const location=(g,id,t,opts,optional=false)=>ask(g,id,t,opts,x=>g.ids[x]==='sealed'?'Під «'+g.locs[x-5][0]+'»':(g.maze?.numbers[x]??x)+' · '+g.locs[x][0],optional);
+  const location=(g,id,t,opts,optional=false)=>ask(g,id,t,opts,x=>g.ids[x]==='sealed'?'Під «'+g.locs[x-5][0]+'»':(g.maze?.numbers[x]??x)+' · '+g.locs[x][0],optional,x=>({slot:x}));
   const player=(g,id,t,opts)=>ask(g,id,t,opts,x=>g.names[x]);
   const supply=(g,p)=>high.filter(x=>g.reserve[x]&&!owns(p,x)&&!p.extra.includes(x));
   function* rover(g,id,optional=false){

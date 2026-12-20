@@ -293,10 +293,38 @@ function checkTrackSides(){
  }
  assert.equal(rolls.size,2);
 }
+async function locationPrompts(){
+ const room=create(2,false),g=room.g,id=g.order[0];
+ const v=view(room,id);
+ v.my.hand=[2,3,4,5];
+ browser.paint(v);
+ const show=a=>browser.prompt(a);
+ const zone=show({kind:'zona'});
+ assert.equal((zone.match(/class="placePick"/g)||[]).length,4);
+ for(const n of v.my.hand){
+   assert(zone.includes('data-a="ans-dl" data-v="'+n+'"'));
+   assert(zone.includes(v.defs.LOC[n][0]));
+ }
+ assert.match(show({kind:'nexus',opts:[2]}),/data-j="{&quot;loc&quot;:2}"/);
+ assert.match(show({kind:'lair',copyLocs:[4]}),/class="placePick"/);
+ const opts=R.location(g,id,'Виберіть',[4,3],true).next().value;
+ assert.equal(opts.options[0].place.slot,4);
+ assert.match(show(opts),/Пропустити/);
+ g.await=opts;assert.equal(view(room,g.cid).g.await.options,undefined);g.await=null;
+ const sealed=structuredClone(v);sealed.g.ids[6]='sealed';
+ browser.paint(sealed);
+ const hidden=show({...opts,options:[{place:{slot:6}}]});
+ assert.match(hidden,/Під «Лігво»/);assert(!hidden.includes('Болото'));
+ browser.paint(v);
+ await click({preventDefault(){},target:{closest:()=>({dataset:{a:'keep',v:'3'}})}});
+ assert.match(show({kind:'krik'}),/data-v="3" aria-pressed="true"/);
+ rooms.delete(room.code);
+}
 async function main(){
 rules();interactions();photographedTracks();artefactLobby();
 for(let n=2;n<=7;n++)for(let mode=0;mode<7;mode++)for(let j=0;j<10;j++)play(n,mode,j===0);
 await boardSelection();
+await locationPrompts();
 checkTrackSides();
 console.log('OK · 420 games, 2–7 players · base / refuge / refuge + horizons / promos / variant / horizons / draft');
 
