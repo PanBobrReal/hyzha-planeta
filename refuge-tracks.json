@@ -1,0 +1,16 @@
+{
+  "small": {
+    "starts": { "4": 0, "3": 2, "2": 4 },
+    "track": [
+      "", "return", "", "return", "",
+      "draw", ["open", "reserve"], "remove", "will", "", "win"
+    ]
+  },
+  "large": {
+    "starts": { "7": 0, "6": 3, "5": 6 },
+    "track": [
+      "", "dna", "return", "", "dna", "return", "",
+      "", "return", "open", "remove", "", "empty", "", "will", "", "win"
+    ]
+  }
+}
