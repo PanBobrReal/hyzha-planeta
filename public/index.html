@@ -547,7 +547,18 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .sitecard:has(input:not(:checked)) small{color:var(--soft)}
 .mazepick{padding:14px;border:1px solid #35525d;border-radius:12px;background:#102533;display:grid;align-content:center}
 .station .siteinfo small{font-size:12px}
-.mazepick{grid-column:span 2}
+.mazepick{grid-column:1/-1}
+@container(min-width:730px){
+ .sectors:not(.havenpicker) .sitegrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+ .sectors:not(.havenpicker) .sitepic{height:80px}
+ .sectors:not(.havenpicker) .sitepic strong{font-size:clamp(12px,1.65cqi,15px);left:8px;right:4px;overflow-wrap:anywhere}
+ .sectors:not(.havenpicker) .siteinfo{padding:8px;line-height:1.38}
+ .sectors:not(.havenpicker) .siteinfo small{display:block}
+}
+@container(min-width:620px) and (max-width:729px){
+ .sitegrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .sitepic strong{font-size:13px}
+}
 @container(max-width:659px){.havenpicker .sitegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:529px){
  .sitegrid,.fixedsites{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -597,11 +608,44 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .havenmenu button:is(:hover,[aria-expanded=true]){border-color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,#081721)}
 .havenmenu [aria-expanded=true]>.sig:last-child{transform:rotate(-90deg)}
 #havenpage{margin-top:10px}
-.havenrules,.havenlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;font-size:14px}
-.havenrules p{margin:2px 0 10px;line-height:1.5}
-.havenrules b{display:block;color:var(--aq)}
-.havenlegend span{display:flex;align-items:center;gap:8px;color:#d1e4f1}
-.havenlegend i{display:grid;place-items:center;background:#183749;border:1px solid #39637b;border-radius:50%;width:34px;height:34px;flex:none;font:600 11px system-ui;color:#b4e5fc}
+
+.havenGuide{display:grid;grid-template-columns:1fr 1fr;gap:22px;border-top:1px solid #2e4657;padding:15px 3px 2px;font:14px/1.45 'Exo 2','Segoe UI',sans-serif;color:#c8dce8}
+.havenGuide h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:16px;color:#f0f7ff}
+.havenGuide h3 .sig{color:var(--aq)}
+.havenGuide h3 small{margin-left:auto;font-size:12px;color:#aac2d3;font-weight:500}
+.havenGuide section{min-width:0}
+.havenGuide section+section{padding-left:22px;border-left:1px solid #2e4657}
+.havenMap{display:flex;align-items:center;gap:14px;padding:12px;border-radius:10px;border:1px solid #29525c;background:linear-gradient(115deg,#14343d,#0e1e2b)}
+.havenMap>div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:40%;max-width:192px;flex:none}
+.havenMap i{display:grid;place-items:center;aspect-ratio:1.2;background:#102131;border:1px solid #31495d;border-radius:5px;color:#849eb1;font:600 12px system-ui}
+.havenMap .near{color:#8bf3dc;background:#194642;border-color:#50cdbc}
+.havenMap .centre{color:#ffcb86;background:#473423;border-color:#e6ab60}
+.havenGuide p{margin:0}
+.havenMap b,.havenSteps b{display:block;margin-bottom:2px;color:#eff8ff}
+.havenMap b{color:#ffcb86}
+.havenSteps{padding:0;margin:13px 0 0;list-style:none;display:grid;gap:12px}
+.havenSteps li,.bonusRows li{display:flex;align-items:center;gap:11px}
+.havenSteps li{align-items:flex-start}
+.havenSteps li>i,.bonusRows i{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:9px;background:#1a3244;color:#9ad5fe;font:600 11px system-ui}
+.havenSteps li>i{background:#163738;color:var(--aq)}
+.havenSteps .sig,.bonusRows .sig{width:18px;height:18px}
+.bonusRows{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bonusRows li{padding:5px 8px;border:1px solid transparent;border-radius:8px}
+.bonusRows .upcoming{border-color:#36726e;background:#123333;color:#d9fff6}
+.bonusRows .upcoming i{background:#75e5cf;color:#0c2830}
+.bonusRows small{margin-left:auto;color:var(--aq);font-weight:600;white-space:nowrap}
+.bonusRows .goal i{background:#403423;color:#ffcb86}
+@media(max-width:850px){
+ .havenGuide{grid-template-columns:1fr;gap:16px}
+ .havenGuide section+section{border:0;border-top:1px solid #2e4657;padding:14px 0 0}
+ .bonusRows li{padding:5px 3px;gap:8px}
+}
+@media(max-width:490px){
+ .havenMap{flex-direction:column;align-items:start;gap:8px}
+ .havenMap>div{width:100%;max-width:180px}
+ .bonusRows li{display:grid;grid-template-columns:auto 1fr;row-gap:0}
+ .bonusRows small{margin:0;grid-column:2}
+}
 .mission .act{align-content:start;grid-auto-rows:min-content}
 .mission .act .sec{min-width:0;align-content:start}
 .mission .act h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -938,11 +982,32 @@ function refCard(k,caption='',answer){
 }
 function stepWord(n){return n===1?'крок':n>=2&&n<=4?'кроки':'кроків'}
 let havenRoom, havenPage=-1;
+function havenGuide(r,signs,labels,next){
+ const map=Array.from({length:10},(_,i)=>{
+   const n=i+1,cls=n===r.pos?'centre':adjc(n,r.pos)?'near':'';
+   return '<i class="'+cls+'">'+n+'</i>';
+ }).join('');
+ const steps=[
+  ['survivor','Врятувати вцілілого','На сусідній локації без жетонів полювання виберіть одного відкритого вцілілого. Сусідні локації мають спільний бік.'],
+  ['haven','Укріпити Притулок','У Притулку без жетонів полювання один астронавт за раунд може додати 1 захист. Прихистіть усіх своїх уцілілих, щоб додати ще 1.'],
+  ['dna','Фаза 5 · Еволюція','Перемістіть Притулок на наступну локацію й поповніть ряд до двох уцілілих. Істота обирає, чи еволюціонувати, чи зачаїтися.']
+ ];
+ const bonuses=[...new Set(r.track.flat().filter(Boolean))].map(k=>{
+   const soon=next>=0&&[r.track[next]].flat().includes(k);
+   return '<li class="'+(k==='win'?'goal ':'')+(soon?'upcoming':'')+'"><i>'+signs[k]+'</i><span>'+labels[k]+'</span>'+
+     (soon?'<small>Через '+(next-r.index)+' '+stepWord(next-r.index)+'</small>':'')+'</li>';
+ }).join('');
+ return '<div class="havenGuide"><section><h3>'+glyph('haven')+' Дії біля Притулку</h3>'+
+ '<div class="havenMap"><div aria-hidden="true">'+map+'</div><p><b>'+r.pos+' · '+esc(LN(r.pos))+'</b>Бірюзовим позначено сусідні локації.</p></div>'+
+ '<ul class="havenSteps">'+steps.map(([icon,title,body])=>'<li><i>'+glyph(icon)+'</i><p><b>'+title+'</b>'+body+'</p></li>').join('')+'</ul></section>'+
+ '<section><h3>'+glyph('survivor')+' Бонуси захисту<small>Трек для '+(r.track.length===11?'2–4':'5–7')+' гравців</small></h3>'+
+ '<ul class="bonusRows">'+bonuses+'</ul></section></div>';
+}
 function refPanel(g){
  const r=g.r;if(!r)return '';
  if(r.variant)return '<details class="refbox" open><summary>Аватари й еволюція</summary><div class="refrow">'+g.order.filter(i=>r.avatars[i]).map(i=>refCard(r.avatars[i],nm(i))).join('')+r.shown.map(k=>refCard(k,'Істота')).join('')+'</div></details>';
  const signs={'':'',dna:glyph('loss'),will:glyph('will'),return:glyph('return'),open:'1–10',empty:glyph('empty'),reserve:glyph('reserve'),remove:glyph('remove'),draw:glyph('draw'),win:glyph('win')};
- const labels={'':'',dna:'Істота втрачає 1 ДНК',will:'Усім +1 воля',return:'Кожен повертає одну локацію зі скиду',open:'Маршрут 1–10',empty:'Хто не має карт виживання, може взяти одну',reserve:'Хто не має локацій 6–10, може взяти одну із запасу',remove:'Скинути еволюцію',draw:'Усім по карті виживання',win:'Перемога'};
+ const labels={'':'',dna:'Істота втрачає 1 ДНК',will:'Кожен астронавт відновлює 1 волю',return:'Кожен повертає одну локацію зі скиду',open:'Притулок рухається локаціями 1–10',empty:'Хто не має карт виживання, може взяти одну',reserve:'Хто не має локацій 6–10, може взяти одну із запасу',remove:'Скиньте одну відкриту еволюцію',draw:'Кожен астронавт бере карту виживання',win:'Астронавти перемагають'};
  const starts=Object.fromEntries(Object.entries(r.starts).map(([n,i])=>[i,n]));
  const describe=k=>[k].flat().map(x=>labels[x]).join(' · ');
  const next=r.track.findIndex((k,i)=>i>r.index&&k);
@@ -958,7 +1023,7 @@ function refPanel(g){
    ['survivor','Уцілілі',r.visible.length,r.visible.map(k=>esc(S.defs.R[k].name)).join(' · ')||'Немає відкритих',row(r.visible.map(k=>refCard(k)))],
    ['suit','Аватари',avatars.length,r.exhaust?'Вимкнені':g.order.map(i=>esc(nm(i))+' ('+r.saved[i]+')').join(' · '),row(avatars)],
    ['dna','Еволюції',r.shown.length+'/4',r.serum?'Неактивні':r.shown.map(k=>esc(S.defs.R[k].name)).join(' · ')||'Немає відкритих',row(r.shown.map(k=>refCard(k,r.fresh.includes(k)?'З наступного раунду':k==='e17'?'ДНК на карті '+r.predator:'')))+(r.hand.length?'<b>Ваша рука · тільки для вас</b>'+row(r.hand.map(k=>refCard(k))):'')],
-   ['manual','Як грати','','Правила та бонуси захисту','<div class="havenrules"><p><b>Поруч із Притулком</b>На сусідній по вертикалі чи горизонталі локації без жетонів полювання можна врятувати вцілілого.</p><p><b>У Притулку</b>Один гравець може укріпити Притулок і прихистити всіх своїх уцілілих.</p><p><b>Після фази 4</b>Притулок рухається, відкриваються вцілілі та діє Істота.</p></div><div class="havenlegend">'+Object.keys(signs).filter(Boolean).map(k=>'<span><i>'+signs[k]+'</i>'+labels[k]+'</span>').join('')+'</div>']
+   ['manual','Як грати','','Дії та бонуси захисту',havenGuide(r,signs,labels,next)]
  ];
  const selected=havenRoom===S.room?havenPage:-1;
  const menu='<div class="havenmenu">'+tabs.map(([icon,title,count,hint],i)=>
