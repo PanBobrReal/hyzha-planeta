@@ -1,0 +1,304 @@
+'use strict';
+const assert=require('node:assert/strict'), fs=require('node:fs'),vm=require('node:vm');
+const {api,rooms,view,R,autoAns,doEffect,endTurn}=require('../server');
+let seed=17;
+Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+const app={scrollIntoView(){}};
+let click;
+const browser=vm.createContext({document:{querySelector:()=>app,addEventListener(type,handler){if(type==='click')click=handler}},localStorage:{},location:{search:''},URLSearchParams,setTimeout(){}});
+vm.runInContext(html.split('<script>')[1].split('</script>')[0]+';globalThis.paint=data=>{S=data;render()}',browser);
+function create(n,refuge=true,hz=false,promos=false,variant=false){
+  const host=api({a:'create',name:'C'});
+  const r=rooms.get(host.room);
+  for(let i=1;i<n;i++)api({a:'join',room:r.code,name:'A'+i});
+  r.send=(pid,a,m={})=>{
+    const reply=api({a,room:r.code,pid,tk:r.players.find(x=>x.id===pid).tk,...m});
+    assert.equal(reply.err,undefined,JSON.stringify([a,m,reply,r.g?.await]));
+  };
+  r.send(host.pid,'setCreature',{pick:host.pid});
+  r.send(host.pid,'refuge',{v:refuge});
+  if(variant)r.send(host.pid,'variant',{v:true});
+  if(promos)r.send(host.pid,'promos',{drone:true,fog:true});
+  if(hz)r.send(host.pid,'hz',{on:true,draft:hz==='draft'});
+  browser.paint(view(r,host.pid));
+  r.send(host.pid,'start');
+  const g=r.g;
+  if(refuge){
+    assert.equal(g.rescue,5);if(g.maze){assert(g.maze.pile.some(x=>x.key==='l10'));assert.equal(g.reserve[10],0)}else assert.equal(g.reserve[10],3);
+    assert.equal(g.r.dna,Math.ceil((n-1)/2));
+    assert.equal(g.r.visible.length,2);
+    assert(g.r.decks[1].includes("e32"));
+    assert.equal(g.r.decks[1].length+g.r.decks[2].length,33);
+    assert.equal(g.r.decks[1].filter(k=>R.D[k].name==='Розум').length,1);
+    assert.equal(g.r.decks[1].filter(k=>R.D[k].name==='Кмітливість').length,1);
+    assert.equal(g.await.pid,g.cid);
+    assert.equal(view(r,g.order[0]).g.await.options,undefined);
+    assert.equal(g.hunt.deck.concat(g.hunt.hand).filter(x=>R.D[x.k]).length,17);
+    assert.equal(g.surv.deck.concat(...Object.values(g.P).map(p=>p.surv)).filter(x=>R.D[x.k]).length,17);
+    assert(api({...host,pid:g.order[0],tk:r.players[1].tk,a:'answer',v:{seq:g.await.seq,i:0}}).err);
+  }else if(variant){
+    assert.equal(g.rescue,7-n);assert.equal(g.await.pid,g.cid);assert.equal(g.await.options.length,3);
+    assert(g.order.every(id=>/^a[0-5]$/.test(g.P[id].avatar)));
+    assert(!g.hunt.deck.concat(g.hunt.hand,g.surv.deck).some(x=>R.D[x.k]));
+  }else assert(!g.hunt.deck.concat(g.hunt.hand,g.surv.deck).some(x=>R.D[x.k]));
+  return r;
+}
+function answer(r,i=0){
+  const a=r.g.await;r.send(a.pid,'answer',{v:{seq:a.seq,i}});
+}
+function setup(r){while(r.g.phase==='setup')answer(r);return r.g}
+for(const fresh of [true,false]){
+  const room=create(3),g=setup(room),[a,b]=g.order;
+  g.r.shown=['e32'];g.r.fresh=fresh?['e32']:[];
+  g.P[b].disc.push(g.P[b].hand.pop());
+  const turn=R.evolution(room);
+  let prompt=turn.next().value;
+  if(!fresh){
+    assert.equal(prompt.pid,a);
+    prompt=turn.next({seq:prompt.seq,i:0}).value;
+  }
+  assert.equal(prompt.pid,g.cid);
+  assert.equal(g.P[a].disc.length,fresh?0:1);
+  assert.equal(g.P[b].disc.length,1);
+}
+function rules(){
+  const r=create(3),g=setup(r),id=g.order[0],p=g.P[id],e={pid:id,card:10,loc:10};
+  assert.equal(g.r.hand.length,3);assert.deepEqual(view(r,id).g.r.hand,[]);
+  assert.equal(doEffect(g,r,e,10).next().done,true);assert(!p.removed);
+  g.r.shown=['e0'];const gen=doEffect(g,r,e,10),a=gen.next().value;
+  gen.next({seq:a.seq,i:0});assert(p.removed);assert(!g.r.shown.length);
+  g.r.pos=5;g.r.visible=['v0'];g.r.dna=2;p.avatar='a8';p.surv=[];
+  assert(!R.actions(g,{...e,loc:1}).save);
+  assert(!R.actions(g,{...e,loc:4,t:true}).save);
+  assert(R.actions(g,{...e,loc:4}).save);
+  const save=R.effect(r,e,'save'),v=save.next().value;save.next({seq:v.seq,i:0});
+  assert.equal(g.r.dna,0);assert.equal(g.r.visible.length,0);assert.equal(p.saved.length,1);
+  p.saved=[];g.flags.fort=true;assert(!R.actions(g,{...e,loc:5}).fort);
+  const index=g.r.index;doEffect(g,r,e,8).next();doEffect(g,r,e,8).next();assert.equal(g.r.index,index+1);
+  g.tokensSet=true;g.tokens.creature=3;
+  endTurn(r);assert.equal(g.tokensSet,false);assert.equal(g.tokens.creature,null);assert.equal(g.r.pos,1);assert.equal(g.r.visible.length,2);
+  answer(r,1);assert.equal(g.turn,2);assert.equal(g.r.dna,g.r.track[g.r.index]==='dna'?2:3);
+  g.r.index=g.r.track.length-2;R.effect(r,e,'fort').next();assert.equal(g.over,'astro');
+  const b=create(2),z=setup(b);z.r.hand=['e0'];z.r.dna=1;
+  endTurn(b);answer(b);answer(b,z.await.options.findIndex(x=>x.card==='e0'));
+  assert(!R.active(z,0));answer(b);assert(R.active(z,0));
+  const w=create(4);while(w.g.await.pid===w.g.cid)answer(w);w.send(w.g.await.pid,'leave');setup(w);
+}
+function play(n,mode,paint){
+  const r=create(n,mode>0&&mode<4,mode===6?'draft':mode===5||mode===2,mode===3,mode===4),g=r.g,c=g.cid;
+  for(let step=0;step<1200;step++){
+    const a=g.await;
+    if(paint)for(const id of new Set([c,a?.pid||g.order[0]]))browser.paint(view(r,id));
+    if(g.r){
+      const pub=R.view(g,c);
+      assert(pub.stock>=0&&pub.dna>=0&&pub.shown.length<=4);
+      assert.equal(pub.stock+pub.dna+pub.drops.length+pub.traps.length+pub.predator,10);
+      for(const p of Object.values(g.P)){
+        const cards=p.played.concat(p.hand,p.disc,p.extra);
+        assert.equal(new Set(cards).size,cards.length);
+      }
+    }
+    if(g.over)return;
+    if(a){
+      if(a.kind==='refuge'){
+        let i=Math.floor(Math.random()*a.options.length);
+        if(a.title.startsWith('Еволюція ·')&&a.options.some(o=>o.card))i=a.options.findIndex(o=>o.card);
+        answer(r,i);
+      }else if(a.kind==='window'||a.kind==='window2'){
+        r.send(g.order.find(id=>!g.P[id].ready)||c,'ready');
+      }else{
+        const v=a.kind==='choose'?{t:pick([...Object.keys(a.more),a.canEffect?'effect':'skip'])}:autoAns(g,a);
+        r.send(a.pid,'answer',{v});
+      }
+    }else if(g.phase==='recon'){
+      const id=g.order.find(i=>!g.P[i].locked);
+      if(!id)r.send(c,'toHunt');
+      else{
+        const p=g.P[id],hand=p.hand.length?p.hand:p.disc;
+        const play=hand.slice().sort(()=>Math.random()-.5).slice(0,p.mode&&p.mode!=='fjord'?2:1);
+        r.send(id,'submit',{action:p.hand.length?'none':'surrender',play});
+      }
+    }else if(g.phase==='hunt'){
+      const ca=g.hunt.hand.find(x=>R.D[x.k]?.phase===2&&x.k!=='h0');
+      const act=g.r&&R.abilities(g)[0];
+      if(act)r.send(c,'ability',{n:act});
+      else if(ca&&g.flags.huntPlayed<g.huntLimit)r.send(c,'playHunt',{id:ca.id});
+      else r.send(c,'tokens',{creature:pick([1,2,3,4,5]),target:[2],artemia:Array.from({length:g.hunt.need.artemia},()=>pick([1,2,3,4,5]))});
+    }else if(g.phase==='end')r.send([c,...g.order].find(i=>!g.endReady.includes(i)),'endready');
+    else throw Error(g.phase);
+  }
+  throw Error('stall '+JSON.stringify(g.await));
+}
+function interactions(){
+  const r=create(2),g=setup(r),id=g.order[0],p=g.P[id],s=g.r;
+  p.avatar='a8';p.surv=[{id:100,k:'s12'}];s.dna=0;s.hand=['e0'];
+  endTurn(r);answer(r);answer(r,g.await.options.findIndex(o=>o.card==='e0'));
+  assert.equal(g.await.pid,id);answer(r);
+  assert.equal(s.dna,1);assert.deepEqual(s.shown,[]);assert(!s.hand.length);answer(r);
+  p.surv=[];s.pos=10;s.open=true;g.flags.block=true;
+  endTurn(r);assert.equal(s.pos,1);assert.equal(s.dna,1);assert.equal(g.phase,'recon');
+  g.flags.cnt.h3=1;const index=s.index;R.effect(r,{pid:id},'fort').next();assert.equal(s.index,index);
+  R.dna(g,100);assert.equal(s.dna,10);R.dna(g,-100);assert.equal(s.dna,0);
+  s.shown=['e5','e9','e11','e28'];s.hand=['e0'];g.flags.cnt.h3=0;
+  endTurn(r);answer(r);answer(r,g.await.options.findIndex(o=>o.card==='e0'));
+  assert.equal(g.await.options.length,4);answer(r);assert.equal(s.shown.length,4);assert(!s.shown.includes('e5'));
+  p.avatar='a13';p.will=1;g.hunt.hand=[];p.surv=[];
+  const prev=g.assim;
+  r.send(id,'submit',{play:[2]});r.send(g.cid,'toHunt');r.send(g.cid,'tokens',{creature:2});
+  while(g.await)r.send(g.await.pid,'answer',{v:autoAns(g,g.await)});
+  assert.equal(p.will,3);assert.equal(g.assim,prev-1);
+  p.avatar='a12';p.disc=[];p.played=[4];p.hand=[1,2,3,5];s.shown=[];g.flags.block=true;
+  endTurn(r);assert.deepEqual(view(r,g.cid).g.P[id].disc,[]);assert.deepEqual(view(r,id).g.P[id].disc,[4]);
+  g.rescue=16;p.surv=[{id:101,k:'s0'}];endTurn(r);answer(r);assert.equal(g.over,'astro');
+  const five=create(7),f=setup(five);
+  assert.equal(f.r.hand.length,5);assert.equal(f.r.dna,3);
+  const promo=create(2,true,false,true),m=setup(promo);
+  assert.equal(m.ids[6],'lDrone');assert.equal(m.ids[9],'lFog');
+  const pe={pid:m.order[0],card:9,loc:9};
+  m.fog=['swamp','rubble'];doEffect(m,promo,pe,9).next();assert.deepEqual(m.fog,['rubble','swamp']);
+  assert(m.P[pe.pid].ret.includes(9));
+}
+function photographedTracks(){
+  for(const [n,distance] of [[2,6],[3,8],[4,10],[5,10],[6,13],[7,16]]){
+    const room=create(n),g=setup(room),r=g.r,id=g.order[0];
+    const small=n<=4;
+    const saved=g.order.flatMap(pid=>g.P[pid].saved);
+    assert.equal(saved.length,n===2?1:0);
+    assert.equal(new Set([...r.visible,...r.people,...saved]).size,20);
+    assert.equal(r.visible.length,2);
+    assert.equal(r.dna,Math.ceil((n-1)/2));
+    assert.equal(r.track.length,small?11:17);
+    assert.equal(r.track.length-1-r.index,distance);
+    assert.equal(r.track[r.index],'');
+    assert.deepEqual(r.track,small?
+      ['','return','','return','','draw',['open','reserve'],'remove','will','','win']:
+      ['','dna','return','','dna','return','','','return','open','remove','','empty','','will','','win']);
+    for(const p of Object.values(g.P)){p.avatar='a8';p.surv=[];p.saved=[];p.will=2}
+    const step=()=>R.effect(room,{pid:id},'fort');
+    function advance(){
+      const gen=step();let res=gen.next();
+      while(!res.done){
+        const a=res.value;
+        assert.equal(a.kind,'refuge');
+        res=gen.next({seq:a.seq,i:0});
+      }
+    }
+    const gate=small?6:9;
+    while(r.index<gate-1)advance();
+    assert(!r.open);
+    if(small)assert(g.order.every(i=>g.P[i].surv.length===1));
+    else assert.equal(r.dna,Math.ceil((n-1)/2)-(n-5));
+    g.flags.cnt.h14=1;advance();
+    assert(!r.open);assert(g.order.every(i=>g.P[i].hand.length===5));
+    delete g.flags.cnt.h14;r.index--;
+    if(n===4){g.P[id].hand.push(6);g.reserve[6]--}
+    advance();assert(r.open);
+    assert(g.order.every(i=>g.P[i].hand.length===(small?6:5)));
+    r.shown=['e0'];advance();assert.equal(r.shown.length,0);
+    while(r.index<r.track.length-2)advance();
+    assert(!g.over);
+    assert(g.order.every(i=>g.P[i].will===3&&g.P[i].surv.length===1));
+    advance();assert.equal(g.over,'astro');
+  }
+}
+function artefactLobby(){
+ const c=api({a:'create',name:'Host'}),b=api({a:'join',room:c.room,name:'Guest'}),room=rooms.get(c.room);
+ for(const key of ['artefact','artefactMove','artefactWard','artefactCopy','random']){
+   assert(api({...c,a:'baseTen',key}).ok);
+   browser.paint(view(room,c.pid));
+   assert.equal((app.innerHTML.match(/name="baseTen"/g)||[]).length,5);
+   assert(app.innerHTML.includes('value="'+key+'" checked'));
+   browser.paint(view(room,b.pid));
+   assert(!app.innerHTML.includes('name="baseTen"'));
+   assert(app.innerHTML.includes('relics'));
+ }
+ const baseCount=()=>((app.innerHTML.split('class="bay sectors baseview"')[1]||'').split('</section>')[0].match(/class="sitecard"/g)||[]).length;
+ assert.equal(baseCount(),10);
+ assert(api({...c,a:'refuge',v:true}).ok);
+ for(const player of [b,c]){
+   browser.paint(view(room,player.pid));
+   assert.match(app.innerHTML,/id="variant" checked disabled/);
+   assert.equal(baseCount(),5);
+ }
+ assert(api({...c,a:'refuge',v:false}).ok);
+ browser.paint(view(room,c.pid));
+ assert.doesNotMatch(app.innerHTML,/id="variant" checked/);
+ assert.equal(baseCount(),10);
+ assert(api({...c,a:'hz',on:true,slots:[1,8]}).ok);
+ browser.paint(view(room,c.pid));
+ assert.equal(baseCount(),8);
+ assert(api({...c,a:'hz',on:true}).ok);
+ browser.paint(view(room,c.pid));assert(!app.innerHTML.includes('name="baseTen"'));
+ assert(api({...c,a:'hz',on:true,draft:true}).ok);
+ browser.paint(view(room,c.pid));assert(app.innerHTML.includes('value="random" checked'));
+ rooms.delete(c.room);
+}
+async function boardSelection(){
+ const room=create(2,false),g=room.g,id=g.order[0],p=g.P[id];
+ const press=(a,v)=>click({preventDefault(){},target:{closest:()=>({dataset:{a,v}})}});
+ p.hand=[1,2,3];p.disc=[4,5];
+ browser.paint(view(room,id));
+ assert.doesNotMatch(app.innerHTML,/class="handplace"|data-a="play"/);
+ assert.match(app.innerHTML,/Маршрут · 0\/1/);
+ await press('tile',1);
+ assert.match(app.innerHTML,/Маршрут · 1\/1/);
+ assert.match(app.innerHTML,/aria-pressed="true" data-v="1"/);
+ await press('act','resist2');
+ await press('res',4);await press('res',5);await press('tile',5);
+ assert.match(app.innerHTML,/aria-pressed="true" data-v="5"/);
+ await press('act','surrender');await press('tile',4);
+ assert.match(app.innerHTML,/aria-pressed="true" data-v="4"/);
+ room.send(id,'submit',{play:[1]});
+ browser.paint(view(room,id));await press('swopen');await press('tile',3);
+ assert.match(app.innerHTML,/aria-pressed="true" data-v="3"/);
+ assert.doesNotMatch(app.innerHTML,/class="handplace"|data-a="swsel"/);
+ await press('swcancel');
+ rooms.delete(room.code);
+}
+function checkTrackSides(){
+ const expected={classic:[12,13,14,15,16,17],alternating:[7,9,11,13,15,17]};
+ const rolls=new Set();
+ for(const key of ['classic','alternating','random'])for(let n=2;n<=7;n++){
+   const host=api({a:'create',name:'C'}),r=rooms.get(host.room);
+   let guest;
+   for(let i=1;i<n;i++)guest=api({a:'join',room:r.code,name:'A'+i});
+   const set=(player,key)=>api({...player,a:'trackSide',key});
+   assert.equal(view(r,guest.pid).trackSide,'classic');
+   assert(set(guest,key).err);assert(set(host,'other').err);assert(set(host,key).ok);
+   browser.paint(view(r,guest.pid));
+   assert.equal((app.innerHTML.match(/name="trackSide"[^>]*disabled/g)||[]).length,3);
+   assert(app.innerHTML.includes('name="trackSide" value="'+key+'" checked'));
+   api({...host,a:'setCreature',pick:host.pid});
+   assert(api({...host,a:'start'}).ok);assert(set(host,'classic').err);
+   const g=r.g,side=g.trackSide;
+   if(key==='random')rolls.add(side);else assert.equal(side,key);
+   assert.equal(g.rescue,7-n);assert.equal(g.assim,23+n);
+   assert.deepEqual(view(r,host.pid).g.artemiaSpaces,expected[side]);
+   for(let i=0;i<18;i++){
+     g.rescue=i;
+     const v=view(r,guest.pid).g;
+     assert.equal(v.trackSide,side);assert.equal(v.bonus,expected[side].includes(i));
+   }
+   browser.paint(view(r,guest.pid));
+   assert.equal((app.innerHTML.match(/class="seg A"/g)||[]).length,6);
+   if(n===2){
+     g.rescue=7;g.hunt.hand=[];g.P[guest.pid].surv=[];
+     assert(api({...guest,a:'submit',play:[1]}).ok);assert(api({...host,a:'toHunt'}).ok);
+     const result=api({...host,a:'tokens',creature:2,artemia:[3]});
+     assert.equal(!!result.ok,side==='alternating');
+   }
+   rooms.delete(r.code);
+ }
+ assert.equal(rolls.size,2);
+}
+async function main(){
+rules();interactions();photographedTracks();artefactLobby();
+for(let n=2;n<=7;n++)for(let mode=0;mode<7;mode++)for(let j=0;j<10;j++)play(n,mode,j===0);
+await boardSelection();
+checkTrackSides();
+console.log('OK · 420 games, 2–7 players · base / refuge / refuge + horizons / promos / variant / horizons / draft');
+
+}
+main().catch(err=>{console.error(err);process.exitCode=1});

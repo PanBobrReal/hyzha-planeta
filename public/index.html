@@ -661,6 +661,26 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .routeSummary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #294051;color:var(--aq)}
 .routeSummary button{margin-left:auto}
 .routeSummary span{font-size:.9rem;color:#c5d9e4}
+.sidePicker{min-width:0;margin:16px 0 0;padding:0;border:0}
+.sidePicker>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sidePicker .sideChoice{display:grid;grid-template-rows:auto 28px auto;align-items:center;gap:6px;padding:12px;border:1px solid #304554;background:#101d2a;border-radius:10px;min-width:0}
+.sideChoice:has(input:enabled){cursor:pointer}
+.sideChoice:has(input:enabled):hover,.sidePicker .chosen{border-color:var(--aq);background:linear-gradient(120deg,#15363d,#122633)}
+.sideChoice strong{display:flex;align-items:center;gap:7px;font-size:14px}
+.sideChoice input{margin:0;accent-color:var(--aq);width:15px;height:15px}
+.sideChoice small{color:#bbceda;font-size:12px;line-height:1.35}
+.sideChoice>.sig{color:var(--aq);font-size:21px}
+.sideDots{display:grid;grid-template-columns:repeat(12,1fr);align-items:center;max-width:210px}
+.sideDots i{width:160%;max-width:18px;aspect-ratio:1;border-radius:50%;border:1px solid #416377;background:#172e40;display:grid;place-items:center;justify-self:center;transform:translateY(-42%)}
+.sideDots i:nth-child(even){transform:translateY(42%)}
+.sideDots .bonusDot{color:#77f3c6;border-color:#50cd9f;background:#103d36}
+.sideDots .sig{width:82%;height:82%}
+@media(max-width:680px){
+ .sidePicker>div{grid-template-columns:1fr;gap:6px}
+ .sidePicker .sideChoice{grid-template-columns:1fr 38%;grid-template-rows:auto auto;gap:4px;padding:10px}
+ .sideChoice>.sig,.sideDots{grid-column:2;grid-row:1/3;justify-self:center;width:92%}
+ .sideChoice>.sig{width:22px}
+}
 </style></head><body><div id="app"></div><div id="toast" role="alert"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -669,7 +689,7 @@ const qroom=()=>(new URLSearchParams(location.search).get('room')||'').toUpperCa
 const parseCode=t=>{const m=/room=([A-Za-z]{4})/.exec(t);return (m?m[1]:t).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)};
 const MQ=typeof matchMedia==='function'?matchMedia('(max-width:700px)'):null,isMob=()=>!!(MQ&&MQ.matches),isMini=()=>isMob()&&localStorage.hpm==='1';
 if(MQ&&MQ.addEventListener)MQ.addEventListener('change',()=>{if(typeof S!=='undefined'&&S)render()});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='cp')return post('setCreature',{pick:t.value||null});if(t.id==='ex')return post('expert',{v:t.checked});if(t.name==='baseTen')return post('baseTen',{key:t.value});if(t.name==='site-drone'||t.name==='site-fog')return post('promos',{drone:$('#drone').checked,fog:$('#fog').checked});if(t.id==='refuge'||t.id==='variant')return post(t.id,{v:t.checked});if(!t||!(t.id==='hz'||t.id==='draft'||(t.dataset&&t.dataset.hz!=null)))return;const on=$('#hz').checked,bx=[...document.querySelectorAll('[data-hz]')];post('hz',{on,draft:!!$('#draft')?.checked,slots:bx.length?bx.filter(x=>x.checked).map(x=>+x.dataset.hz).concat(S.hz.slots.filter(n=>!bx.some(x=>+x.dataset.hz===n))):S.hz.slots})});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='cp')return post('setCreature',{pick:t.value||null});if(t.id==='ex')return post('expert',{v:t.checked});if(t.name==='trackSide')return post('trackSide',{key:t.value});if(t.name==='baseTen')return post('baseTen',{key:t.value});if(t.name==='site-drone'||t.name==='site-fog')return post('promos',{drone:$('#drone').checked,fog:$('#fog').checked});if(t.id==='refuge'||t.id==='variant')return post(t.id,{v:t.checked});if(!t||!(t.id==='hz'||t.id==='draft'||(t.dataset&&t.dataset.hz!=null)))return;const on=$('#hz').checked,bx=[...document.querySelectorAll('[data-hz]')];post('hz',{on,draft:!!$('#draft')?.checked,slots:bx.length?bx.filter(x=>x.checked).map(x=>+x.dataset.hz).concat(S.hz.slots.filter(n=>!bx.some(x=>+x.dataset.hz===n))):S.hz.slots})});
 const COL=['#ff9f6b','#6bd0ff','#d79bff','#ffe36b','#7dffa8','#ff7b9c'];
 function goHome(){if(es)es.close();localStorage.removeItem('hp');ses=null;S=null;ui={};history.replaceState(null,'','/');hs.step=hs.name?'choose':'name';home()}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
@@ -769,6 +789,17 @@ function refugePicker(locked){
  <div class="sitegrid">${pair(6,'drone','lDrone')}${pair(9,'fog','lFog')}</div>
  <div class="fixedsites">${[7,8,10].map(n=>card(n)).join('')}</div></section>`;
 }
+const sideLabels={classic:'Класична',alternating:'Чергування',random:'Випадково'};
+function trackSettings(host){
+ const options=Object.entries(sideLabels).map(([key,title])=>{
+   const spots=S.defs.trackSides[key],chosen=S.trackSide===key;
+   const preview=spots?'<span class="sideDots" aria-hidden="true">'+Array.from({length:12},(_,i)=>
+     spots.includes(i+6)?'<i class="bonusDot">'+glyph('artemia')+'</i>':'<i></i>').join('')+'</span>':glyph('shuffle');
+   const note={classic:'6 поділок Артемії поспіль',alternating:'Артемія через одну поділку',random:'Одна з двох сторін на старті'}[key];
+   return '<label class="sideChoice '+(chosen?'chosen':'')+'"><strong><input type="radio" name="trackSide" value="'+key+'" '+(chosen?'checked ':'')+(host?'':'disabled')+'>'+title+'</strong>'+preview+'<small>'+note+'</small></label>';
+ });
+ return '<fieldset class="sidePicker"><legend class="subcaption">Сторона основного поля</legend><div>'+options.join('')+'</div></fieldset>';
+}
 function lobby(){
  const host=S.host===S.me,locked=host?'':'disabled',count=S.players.length;
  const invite=location.origin+'/?room='+S.room;
@@ -796,6 +827,7 @@ function lobby(){
  <section class="bay"><h2>${glyph('settings')} Налаштування гри</h2>
  <div class="settingsline"><label class="beastpick" for="cp"><strong>Хто грає за Істоту?</strong><select id="cp" ${locked}><option value="">Випадковий гравець</option>${S.players.map(p=>`<option value="${p.id}" ${S.creaturePick===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  ${toggle('ex',S.expert,'Для досвідчених','Після втрати останньої волі у фазі 3 повертаються лише 2 фішки.')}</div>
+ ${trackSettings(host)}
  <div class="subcaption">Доповнення та режими</div><div class="expgrid">
  ${toggle('refuge',S.refuge,'Притулок','Вцілілі, еволюції та захист Притулку','haven')}
  ${toggle('variant',S.refuge||S.variant,'Аватари',S.refuge?'Автоматично з «Притулком». Кожен астронавт обирає одного з двох аватарів.':'Одна еволюція без поля Притулку','suit',S.refuge)}
@@ -831,7 +863,7 @@ function handCards(arr){
 function chips(arr,sel,act,cls=''){return `<div class="chips">${arr.map(c=>`<button class="chip lc ${sel&&sel.includes(c)?'s':''} ${cls}" data-a="${act}" data-v="${c}" title="${esc(S.defs.LOC[c][1])}">${printed(c)}. ${LN(c)}</button>`).join('')}</div>`}
 function cards(arr,def,act,cls,lbl,can){return `<div class="cards">${arr.map(c=>{const d=S.defs[def][c.k],ok=act&&(!can||can(d,c)),sym=(d.sym?.includes('T')?glyph('target')+' ':'')+(d.sym?.includes('A')?glyph('artemia')+' ':''),ph=d.copy?'Фаза копії':'Фаза '+d.phase,top=d.copy&&S.g?`<div class="tag">Зараз скопіювала б: <b>${S.g.hunt.top?S.defs.HUNT[S.g.hunt.top].name:'— (відбій порожній)'}</b></div>`:'';return `<div class="card ${cls} rc ${def==='HUNT'?'h':'s'}">${act?landscape(def==='HUNT'?'hunter':'explorer'):''}<small>${crest(def==='HUNT'?'h':'s')}${c.intuition?'Інтуїція · ':d.hz?'За обріями · ':d.refuge?'Притулок · ':''}${def==='HUNT'?'Полювання':'Виживання'}</small><div class="ct"><b>${sym}${d.name}</b><span class="tag">${ph}</span></div><div class="x">${d.text}${top}</div>${act?`<button data-a="${act}" data-v="${c.id}" ${ok?'':'disabled'}>${d.late?'За умовою карти':lbl}</button>`:''}</div>`}).join('')}</div>`}
 function trackBar(g){let h='';for(let i=0;i<g.len;i++){let c='seg',l='';
-if(i<6){c+=' L';l=7-i}else if(i<g.a0)c+=' L';else if(i<=g.a1){c+=' A';l=glyph('artemia')}else if(i===g.star){c+=' S';l=glyph('win')}else if(i<25)c+=' R';else{c+=' R';l=i-23}
+if(i<6){c+=' L';l=7-i}else if(g.artemiaSpaces.includes(i)){c+=' A';l=glyph('artemia')}else if(i<g.star)c+=' L';else if(i===g.star){c+=' S';l=glyph('win')}else if(i<25)c+=' R';else{c+=' R';l=i-23}
 h+=`<div class="${c}" style="grid-column:${i+1}/span 2;grid-row:${i%2+1}">${l}${(g.track||[]).includes(i)?'<i class="wt" title="Фішка Волі на треку"></i>':''}${i===g.rescue?'<i class="tkn rt"></i>':''}${i===g.assim?'<i class="tkn at"></i>':''}</div>`}
 return `<div class="trackrow">${h}</div>`}
 function horizonGallery(){
@@ -981,7 +1013,7 @@ function missionBar(g,isC,ph){
 function routePanel(g){
  const distance=(title,icon,n,cls)=>`<div class="distance ${cls}">${glyph(icon)}<span>${title}</span><b title="Кроків до перемоги">${n}</b></div>`;
  return `<section class="routebay">${distance('Порятунок','beacon',g.star-g.rescue,'rescue')}
- <div class="route" title="Кроків до перемоги">${trackBar(g)}</div>
+ <div class="route" title="Сторона поля · ${sideLabels[g.trackSide]}">${trackBar(g)}</div>
  ${distance('Асиміляція','beast',g.assim-g.star,'assim')}
  ${g.track?.length?'<small>Фішки волі на треку · '+g.track.length+'</small>':''}
  ${g.bonus&&g.phase!=='over'?'<small>'+glyph('artemia')+' Істота може розмістити додатковий жетон Артемії.</small>':''}</section>`;

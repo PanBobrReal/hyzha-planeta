@@ -11,10 +11,11 @@ const CFG = {
   SURV_COPIES: 1                // колода Виживання: по 1 карті кожного з 19 видів (за фото карт)
 };
 
-// Трек за фото поля: одна смуга з 31 комірки. Ліворуч Порятунок (нумеровані 7…2, далі 6 порожніх, далі 6 зелених «Артемія»),
+// Трек за фото поля: одна смуга з 31 комірки. Ліворуч Порятунок (нумеровані 7…2, далі 6 порожніх і 6 «Артемій» поспіль або через одну),
 // посередині зірка «Перемога», праворуч Асиміляція (6 порожніх, далі нумеровані 2…7). Фішки рухаються назустріч до зірки.
-const TRK = { LEN: 31, STAR: 18, A0: 12, A1: 17 };
-const inA = g => g.rescue >= TRK.A0 && g.rescue <= TRK.A1;
+const TRK = { LEN: 31, STAR: 18 };
+const TRACK_SIDES = { classic: [12,13,14,15,16,17], alternating: [7,9,11,13,15,17] };
+const inA = g => TRACK_SIDES[g.trackSide].includes(g.rescue);
 const LOCD = { // усі локації (базова гра та «За обріями»); ефекти прив'язані до ідентифікатора, а не до номера
   lair: ['Лігво', 'Поверніть в руку всі карти Локацій з відбою АБО скопіюйте ефект локації з жетоном Істоти. Схоплені Істотою в Лігві — втрачаєте ще 1 Волю.'],
   jungle: ['Джунглі', 'Поверніть в руку цю карту Локації та ще 1 з відбою.'],
@@ -135,6 +136,8 @@ function startGame(room) {
   g.hunt.hand = g.hunt.deck.splice(0, 3);
   for (const pid of order) g.P[pid] = { will: 3, hand: [1, 2, 3, 4, 5], disc: [], surv: [g.surv.deck.shift()], nextTwo: null };
   room.g = g; room.gen = null;
+  const sides=Object.keys(TRACK_SIDES);
+  g.trackSide=room.trackSide==='random'?sides[rnd(sides.length)]:room.trackSide||'classic';
   g.baseTen=room.baseTen==='random'?artefacts[rnd(artefacts.length)]:room.baseTen||'artefact';
   g.ids = {...LOC_BASE,10:g.baseTen}; g.hz = !!(room.hz && room.hz.on);
   if (g.hz) for (const sl of room.hz.slots) if (LOC_HZ[sl]) g.ids[sl] = LOC_HZ[sl];
@@ -144,6 +147,7 @@ function startGame(room) {
   g.locs = mkLocs(g.ids); g.taken = {}; g.track = []; g.names = Object.fromEntries(ps.map(q => [q.id, q.name]));
   if (g.ids[8] === 'pole') g.reserve[8] = 1; // «Полюс»: у запасі лише 1 копія
   resetTurn(g);
+  L(g,'Поле · '+(g.trackSide==='classic'?'Класична сторона':'Чергування')+' (Артемія '+(g.trackSide==='classic'?'поспіль':'через одну')+').');
   if(g.r){
     g.phase='setup';L(g,g.r.variant?'Базова гра з аватарами та еволюцією.':'Притулок · Порятунок на поділці «2».');
     interrupt(room,R.setup(g),()=>{g.phase='recon'});return;
@@ -950,11 +954,11 @@ function nextTurn(g){
 
 // ===== Представлення стану для гравця (приховує чужі секрети) =====
 function view(room, pid) {
-  const v = { baseTen:room.baseTen||'artefact',refuge:!!room.refuge,variant:!!room.variant,promos:room.promos||{},room: room.code, me: pid, host: room.hostId, expert: room.expert, hz: room.hz, creaturePick: room.creaturePick, started: !!room.g, players: room.players.map(p => ({ id: p.id, name: p.name, on: p.conn > 0, left: !!p.left })), defs: { LOC: room.g ? room.g.locs : LOC, HUNT, SURV } };
-  const g = room.g; if (!g){if(room.refuge)v.defs.R=R.D;if(room.hz?.on)v.defs.HZ=mkLocs(LOC_HZ);return v;}
+  const v = { trackSide:room.trackSide||'classic', baseTen:room.baseTen||'artefact',refuge:!!room.refuge,variant:!!room.variant,promos:room.promos||{},room: room.code, me: pid, host: room.hostId, expert: room.expert, hz: room.hz, creaturePick: room.creaturePick, started: !!room.g, players: room.players.map(p => ({ id: p.id, name: p.name, on: p.conn > 0, left: !!p.left })), defs: { LOC: room.g ? room.g.locs : LOC, HUNT, SURV } };
+  const g = room.g; if (!g){v.defs.trackSides=TRACK_SIDES;if(room.refuge)v.defs.R=R.D;if(room.hz?.on)v.defs.HZ=mkLocs(LOC_HZ);return v;}
   const isC = pid === g.cid, show = g.revealed || g.phase === 'over';
   v.g = {
-    turn: g.turn, phase: g.phase, rescue: g.rescue, assim: g.assim, star: TRK.STAR, len: TRK.LEN, a0: TRK.A0, a1: TRK.A1, over: g.over, cid: g.cid, order: g.order,
+    turn: g.turn, phase: g.phase, rescue: g.rescue, assim: g.assim, star: TRK.STAR, len: TRK.LEN, trackSide:g.trackSide, artemiaSpaces:TRACK_SIDES[g.trackSide], over: g.over, cid: g.cid, order: g.order,
     reserve: g.reserve, copies: g.copies, ids: g.ids, taken: g.taken, track: g.track, hz: g.hz, transmitter: g.transmitter, revealed: g.revealed, despair: g.flags.despair, bonus: inA(g), endWait: g.phase === 'end' ? [g.cid, ...g.order].filter(id => !(room.players.find(p => p.id === id) || {}).left && !g.endReady.includes(id)) : [],
     tokens: (g.tokensSet || g.phase === 'payoff' || g.phase === 'end' || g.phase === 'over') ? g.tokens : null,
     fx: { despair: g.flags.despair, noHunt: g.flags.noHunt, smoke: g.flags.smoke, shelter: g.flags.shelter, alarm: g.flags.alarm, forbidden: g.flags.forbidden, cataclysm: g.flags.cataclysm, stasis: !!g.flags.cnt.stazys, chase: !!g.flags.cnt.pereslid, mutation: !!g.flags.cnt.mutatsiia, pereshkody: !!g.flags.cnt.pereshkody, clone: !!g.flags.cnt.klon, cruelty: g.flags.cnt.zhorstokist || 0, epidemic: g.flags.epidemic, premonition: g.flags.premonition, sl: g.flags.sl }, cready: g.cready, huntLimit: g.huntLimit, log: g.log.slice(-60),
@@ -995,6 +999,10 @@ function api(m) {
   const ast = g && g.P[pl.id], isC = g && pl.id === g.cid;
   if(g?.await&&room.resume&&!['leave','kick','close','answer'].includes(m.a))return {err:'Завершіть поточний вибір'};
   switch (m.a) {
+    case 'trackSide':
+      if(!isHost||g||typeof m.key!=='string'||(m.key!=='random'&&!Object.hasOwn(TRACK_SIDES,m.key)))err='Недоступно';
+      else room.trackSide=m.key;
+      break;
     case 'baseTen':
       if(!isHost||g||(m.key!=='random'&&!artefacts.includes(m.key)))err='Недоступно';
       else room.baseTen=m.key;
