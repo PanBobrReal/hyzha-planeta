@@ -481,10 +481,10 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .mission .log p{padding:5px 0;border-bottom:1px solid #ffffff0c}
 @media(min-width:960px){
  .mission .act:has(>.sec:only-child .cards){gap:8px}
- .mission .act:has(.sv):not(:has(.msg,.card.h)){grid-template-columns:minmax(0,1fr) minmax(260px,30%);align-items:start}
- .mission .act:has(.sv):not(:has(.msg,.card.h))>*{grid-column:1}
- .mission .act:has(.sv):not(:has(.msg,.card.h))>.sec:has(.sv){grid-column:2;grid-row:1/span 5}
- .mission .act:has(.sv) .cards{grid-template-columns:1fr}
+ .mission .act:not(.roundEnd):has(.sv):not(:has(.msg,.card.h)){grid-template-columns:minmax(0,1fr) minmax(260px,30%);align-items:start}
+ .mission .act:not(.roundEnd):has(.sv):not(:has(.msg,.card.h))>*{grid-column:1}
+ .mission .act:not(.roundEnd):has(.sv):not(:has(.msg,.card.h))>.sec:has(.sv){grid-column:2;grid-row:1/span 5}
+ .mission .act:not(.roundEnd):has(.sv) .cards{grid-template-columns:1fr}
 }
 @media(max-width:960px){
  .mission{padding-inline:10px;gap:10px}.flightbar{gap:10px}.flightid{font-size:12px}.flightbar .flightphase{font-size:14px}
@@ -761,6 +761,52 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
  .placePick .placeTitle{font-size:14px;padding:6px 8px}
  .placeIntro b{font-size:16px}
 }
+.mission .roundEnd>.sec:has(.cards){border-top:1px solid #293f51;padding-top:14px}
+.mission .roundEnd>.sec .cards{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.mission .roundSummary{min-width:0;display:grid;gap:14px;container-type:inline-size}
+.roundHeading,.roundProgress,.roundOutcome,.roundOutcome span,.roundMembers li,.roundMembers small,.mission .roundHeading button{display:flex;align-items:center;gap:9px}
+.roundHeading{gap:20px;flex-wrap:wrap}
+.mission .roundHeading h3{margin-right:auto;font-size:19px;letter-spacing:-.02em}
+.roundProgress{gap:12px;color:#b8cddd;font-size:14px}
+.roundProgress b{color:#e8fafa;margin-left:4px;font-variant-numeric:tabular-nums}
+.roundProgress>i{display:flex;gap:3px;width:96px}
+.roundProgress i i{flex:1;background:#33495b;height:6px;border-radius:4px}
+.roundProgress .filled{background:var(--aq)}
+.mission .roundHeading button{justify-content:center;min-width:215px}
+.mission .roundHeading button:disabled{color:var(--aq);border-color:#315c60;background:#133136}
+.roundMembers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:8px;list-style:none;padding:0;margin:0}
+.roundMembers li{padding:10px 12px;border-radius:9px;background:#0a1926;border:1px solid #293f51;min-width:0}
+.roundMembers li>.sig{color:var(--player);width:25px;height:25px;flex:none}
+.roundMembers li>div{min-width:0;overflow-wrap:anywhere;line-height:1.35;font-size:15px}
+.roundMembers span{display:block;color:#a6becf;font-size:13px;margin-top:1px}
+.roundMembers small{margin-left:auto;gap:4px;font-size:12px;color:#ffca91}
+.roundMembers .confirmed small{color:var(--aq)}
+.roundMembers .confirmed{border-color:#285951}
+.roundOutcome{border-top:1px solid #293f51;padding-top:12px;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:#b6cadd}
+.roundOutcome strong{color:#deecf6}
+.roundOutcome span{gap:6px}
+.roundOutcome .sig{color:var(--aq);width:16px;height:16px}
+@container(max-width:680px){
+ .roundHeading{gap:10px}
+ .mission .roundHeading h3{font-size:16px}
+ .roundProgress>i{display:none}
+ .mission .roundHeading button{width:100%;min-width:0;order:3}
+ .roundMembers{grid-template-columns:1fr}
+ .roundOutcome{gap:6px 12px}
+ .roundOutcome strong{width:100%}
+}
+@container(max-width:440px){
+ .roundOutcome{display:grid}
+ .roundHeading button{font-size:14px}
+ .roundMembers li{padding:8px}
+}
+.huntTargets{display:grid;gap:6px;border-top:1px solid #495061;padding-top:10px;scroll-margin-block:100px 18px}
+.huntTargets strong{font-size:14px;color:var(--accent)}
+.mission .act .card .huntTargets button:enabled{display:flex;align-items:center;gap:8px;justify-content:center;overflow-wrap:anywhere;white-space:normal;background:#172b3b;color:#ecf7ff;border:1px solid #3b5868;padding:8px}
+.mission .act .card .huntTargets button:hover{border-color:var(--accent)}
+.huntTargets .sig{color:var(--player);flex:none}
+.mission .act .card .huntTargets [data-a=pcancel]:enabled{background:transparent;color:#bfd0de}
+.mission .act .card [data-a=hunt]{white-space:normal;line-height:1.35}
 </style></head><body><div id="app"></div><div id="toast" role="alert"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -964,7 +1010,7 @@ function placePrompt(title,description,options,discard=false){
  return '<section class="placePrompt'+(discard?' discardPrompt':'')+'"><div class="placeIntro">'+
  glyph(discard?'block':'land')+'<div><b>'+esc(title)+'</b>'+(description?'<p>'+esc(description)+'</p>':'')+'</div></div>'+options+'</section>';
 }
-function cards(arr,def,act,cls,lbl,can){return `<div class="cards">${arr.map(c=>{const d=S.defs[def][c.k],ok=act&&(!can||can(d,c)),sym=(d.sym?.includes('T')?glyph('target')+' ':'')+(d.sym?.includes('A')?glyph('artemia')+' ':''),ph=d.copy?'Фаза копії':'Фаза '+d.phase,top=d.copy&&S.g?`<div class="tag">Зараз скопіювала б: <b>${S.g.hunt.top?S.defs.HUNT[S.g.hunt.top].name:'— (відбій порожній)'}</b></div>`:'';return `<div class="card ${cls} rc ${def==='HUNT'?'h':'s'}">${act?landscape(def==='HUNT'?'hunter':'explorer'):''}<small>${crest(def==='HUNT'?'h':'s')}${c.intuition?'Інтуїція · ':d.hz?'За обріями · ':d.refuge?'Притулок · ':''}${def==='HUNT'?'Полювання':'Виживання'}</small><div class="ct"><b>${sym}${d.name}</b><span class="tag">${ph}</span></div><div class="x">${d.text}${top}</div>${act?`<button data-a="${act}" data-v="${c.id}" ${ok?'':'disabled'}>${d.late?'За умовою карти':lbl}</button>`:''}</div>`}).join('')}</div>`}
+function cards(arr,def,act,cls,lbl,can){return `<div class="cards">${arr.map(c=>{const d=S.defs[def][c.k],ok=act&&(!can||can(d,c)),sym=(d.sym?.includes('T')?glyph('target')+' ':'')+(d.sym?.includes('A')?glyph('artemia')+' ':''),ph=d.copy?'Фаза копії':'Фаза '+d.phase,top=d.copy&&S.g?`<div class="tag">Зараз скопіювала б: <b>${S.g.hunt.top?S.defs.HUNT[S.g.hunt.top].name:'— (відбій порожній)'}</b></div>`:'';return `<div class="card ${cls} rc ${def==='HUNT'?'h':'s'}">${act?landscape(def==='HUNT'?'hunter':'explorer'):''}<small>${crest(def==='HUNT'?'h':'s')}${c.intuition?'Інтуїція · ':d.hz?'За обріями · ':d.refuge?'Притулок · ':''}${def==='HUNT'?'Полювання':'Виживання'}</small><div class="ct"><b>${sym}${d.name}</b><span class="tag">${ph}</span></div><div class="x">${d.text}${top}</div>${act==='hunt'?huntButton(S.g,c):act?`<button data-a="${act}" data-v="${c.id}" ${ok?'':'disabled'}>${d.late?'За умовою карти':lbl}</button>`:''}</div>`}).join('')}</div>`}
 function trackBar(g){let h='';for(let i=0;i<g.len;i++){let c='seg',l='';
 if(i<6){c+=' L';l=7-i}else if(g.artemiaSpaces.includes(i)){c+=' A';l=glyph('artemia')}else if(i<g.star)c+=' L';else if(i===g.star){c+=' S';l=glyph('win')}else if(i<25)c+=' R';else{c+=' R';l=i-23}
 h+=`<div class="${c}" style="grid-column:${i+1}/span 2;grid-row:${i%2+1}">${l}${(g.track||[]).includes(i)?'<i class="wt" title="Фішка Волі на треку"></i>':''}${i===g.rescue?'<i class="tkn rt"></i>':''}${i===g.assim?'<i class="tkn at"></i>':''}</div>`}
@@ -1151,6 +1197,31 @@ function blockedEffect(g,n){
  if(f.epidemic.some(id=>g.P[id]?.where?.includes(n)))return 'Епідемія';
  return '';
 }
+function locationSummary(n){
+ return S.g.ids[n]==='sealed'?'Під «'+LN(n-5)+'»':printed(n)+' · '+LN(n);
+}
+function roundSummary(g){
+ const ids=[g.cid,...g.order.filter(id=>!g.P[id].left)];
+ const waiting=g.endWait.includes(S.me),ready=ids.length-g.endWait.length;
+ const members=ids.map(id=>{
+   const creature=id===g.cid,done=!g.endWait.includes(id);
+   const color=creature?'#ff9f8c':COL[g.order.indexOf(id)%COL.length];
+   const place=creature?'Істота':(g.P[id].where||[]).map(locationSummary).join(' + ')||'Без локації';
+   return `<li style="--player:${color}" class="${done?'confirmed':''}">
+     ${glyph(creature?'beast':'suit')}<div><b>${esc(nm(id))}${id===S.me?' · ви':''}</b><span>${esc(place)}</span></div>
+     <small>${done?glyph('check')+' Готово':'Очікуємо'}</small></li>`;
+ }).join('');
+ const rescue=g.fx.stasis?'Стазис · без руху порятунку':'Порятунок +1';
+ return `<section class="roundSummary" aria-label="Кінець раунду">
+   <div class="roundHeading"><h3>Підсумок раунду ${g.turn}</h3>
+   <div class="roundProgress" role="status"><span>Готові <b>${ready} / ${ids.length}</b></span>
+   <i aria-hidden="true">${ids.map((_,i)=>'<i class="'+(i<ready?'filled':'')+'"></i>').join('')}</i></div>
+   <button class="pri" data-a="endready" ${waiting?'':'disabled'}>${glyph('check')}${waiting?'Підтвердити готовність':'Ви готові'}</button></div>
+   <ul class="roundMembers">${members}</ul>
+   <div class="roundOutcome"><strong>Коли всі готові</strong><span>${glyph('return')} Скид карт локацій</span><span>${glyph('beast')} Поповнення руки Істоти</span>
+   <span>${glyph('beacon')} ${rescue}</span></div>
+ </section>`;
+}
 function game(){const g=S.g,my=S.my,isC=S.me===g.cid,key=g.turn+g.phase;
 if(ui.key!==key)ui={key,act:'none',res:[],play:[],pend:null,d:{c:null,t:[],a:[],v:[],vp:null},mode:'c',swap:false,sw:[]};
 const aw=g.await,mine=aw&&(aw.pid===S.me||(aw.pids&&aw.pids.includes(S.me))||((aw.kind==='window'||aw.kind==='window2')&&!isC)),PH={setup:'Підготовка',evolution:'Фаза 5 · Еволюція',recon:'Фаза 1: Розвідка',hunt:'Фаза 2: Полювання',payoff:'Фаза 3: Розплата',end:'Фаза 4: Кінець ходу',over:'Кінець гри'}[g.phase];
@@ -1167,7 +1238,7 @@ const blocked=blockedEffect(g,n);
 const reason=sealed?'Закрита локація':!act?'Локація ще неактивна':blocked?'Ефект неактивний · '+blocked:
  pool&&!pool.includes(n)?(fxx.forbidden.includes(n)?'Силове поле':'Карта недоступна для розвідки'):'';
 tiles+=`<button class="tile ${pool?(pool.includes(n)?route.includes(n)?'selectedPlace':'reconOption':'reconUnavailable'):''} ${(g.r&&!g.r.variant&&g.r.pos===n)?'refpos':''} ${sel||hint?'sel':''} ${act?'':'off'} ${blocked?'effectBlocked':''} ${shl.includes(n)?'shl':''} ${g.fx.forbidden.includes(n)?'forb':''}" data-a="tile" ${pool?'aria-pressed="'+route.includes(n)+'"':''} data-v="${n}" title="${esc(S.defs.LOC[n][1])}${reason?' ('+esc(reason)+')':''}">${landscape(g.ids[n],n)}<span class="tk">${t.join('')}</span><span class="n">${sealed?'?':String(printed(n)).padStart(2,'0')}</span><div class="t">${LN(n)}</div><small class="dsc">${esc(S.defs.LOC[n][1])}</small><small class="rs">${sealed?'<span class="rl">Під «'+LN(n-5)+'»</span>':n>=6?'<span class="rl">Резерв: </span><span class="rm">×</span>'+g.reserve[n]+(act?'':'<span class="ri"> · неактивна</span>'):'&nbsp;'}</small><div class="whos">${who}</div></button>`}
-const wlg=g.order.filter(id=>g.P[id].where),wholg=wlg.length?`<div class="wholg">${wlg.map(id=>`<span><i style="background:${COL[g.order.indexOf(id)%COL.length]}"></i><b>${esc(nm(id))}</b> → ${g.P[id].where.map(LN).join(' + ')}</span>`).join('')}</div>`:'';
+const wlg=g.order.filter(id=>g.P[id].where),wholg=g.phase!=='end'&&wlg.length?`<div class="wholg">${wlg.map(id=>`<span><i style="background:${COL[g.order.indexOf(id)%COL.length]}"></i><b>${esc(nm(id))}</b> → ${esc(g.P[id].where.map(locationSummary).join(' + '))}</span>`).join('')}</div>`:'';
 const on=id=>(S.players.find(p=>p.id===id)||{}).on,kick=id=>S.host===S.me&&id!==S.me?`<button class="danger sm" data-a="kick" data-v="${id}">Видалити</button>`:'';
 const crt=`<div class="pc ${isC?'me':''}"><b>${glyph('beast')} ${esc(nm(g.cid))}</b>${isC?' (ви)':''} <span class="tag">Істота${on(g.cid)?'':' · не в мережі'}</span>${kick(g.cid)}<br><span class="tag">Карт Полювання в руці: ${g.hunt.count} · в колоді: ${g.hunt.deck}</span></div>`;
 const pcs=crt+g.order.map(id=>{const p=g.P[id],i=id===S.me;return `<div class="pc ${i?'me':''}"><b>${esc(nm(id))}</b>${i?' (ви)':''}${p.left?' <span class="tag">(вийшов)</span>':on(id)?'':' <span class="tag">(не в мережі)</span>'}${p.left?'':kick(id)}<br>${[0,1,2].map(k=>`<span class="pip ${k<p.will?'':'e'}"></span>`).join('')} <span class="tag">карт у руці ${p.hand} · Виживання ${p.surv}</span><br><span class="tag">Відбій:</span> ${p.disc===null?'<i class="tag">приховано (Димова завіса)</i>':p.disc.length?p.disc.slice().sort((a,b)=>a-b).map(c=>`<b title="${LN(c)}">${printed(c)}</b>`).join(' '):'—'}${p.hidden?' '+glyph('hidden'):''}${p.n&&g.phase!=='over'?' <span class="tag">+ зіграна цього ходу (піде у відбій у Фазі 4)</span>':''}<br><span class="tag">${g.phase==='recon'?(p.locked?'<span class=ok>'+glyph('check')+' обрав'+(p.action==='surrender'?' (поступився)':p.action&&p.action!=='none'?' (опір)':'')+'</span>':'обирає…'):''}${p.played?' Обрано: '+p.played.map(LN).join(' + ')+(p.where&&p.where.some((w,i)=>w!==p.played[i])?' → переміщено в '+p.where.map(LN).join(' + '):''):p.n&&g.phase!=='recon'?' Обрано: '+p.n+' карт(и)':''}${p.two&&g.phase==='recon'?(p.two==='fjord'?' · Фіорд: +1 карта зі скиду':' · грає 2 карти'):''}${p.up&&p.up.length?' · горілиць: '+p.up.map(LN).join(', '):''}</span></div>`}).join('');
@@ -1175,13 +1246,13 @@ let ctl='';
 if(g.phase==='over'){ctl=`<div class="msg"><h3>${g.over==='astro'?'Астронавтів врятовано! Перемога Астронавтів.':g.over==='abort'?'Гру завершено: гравець вийшов. Нову партію можна почати з лобі.':'Планета асимілювала Астронавтів. Перемога Істоти.'}</h3>${S.host===S.me?'<button class="pri" data-a="again">Нова гра (повернутись до лобі)</button>':'<span class="tag">Господар може почати нову гру.</span>'}</div>`}
 else if(aw&&mine)ctl=prompt(aw);
 else if(aw)ctl='';
-else if(g.phase==='end')ctl=`<div class="msg"><b>Фаза 4: Кінець ходу</b><span class="tag">Карти на полі показують, хто куди пішов. Коли всі будуть готові: розіграні карти підуть у відбій, Істота поповнить руку карт Полювання, Порятунок посунеться на 1.</span><div class="btns"><button class="pri" data-a="endready" ${g.endWait.includes(S.me)?'':'disabled'}>Готовий до наступного ходу</button></div><span class="tag">Ще не готові: ${g.endWait.map(id=>esc(nm(id))).join(', ')||'—'}</span></div>`;
+else if(g.phase==='end')ctl=roundSummary(g);
 if(g.phase==='end'&&!aw&&!isC)ctl+=survSec(g,my,aw);
 if(g.phase==='end'&&!aw&&isC)ctl+=huntSec(g,my,aw);
 if(!['setup','evolution'].includes(g.phase)&&(!aw||['window','window2'].includes(aw.kind))&&g.phase!=='over'&&g.phase!=='end'&&!(mine&&aw.kind!=='window'&&aw.kind!=='window2'))ctl+=role(isC,g,my,aw);
 $('#app').innerHTML=`<div class="wrap mission ${isC?'hunterview':''}">${missionBar(g,isC,PH)}
 ${banner(g,isC,aw,mine)}${aw?.kind==='refuge'&&mine?'<div class="refstep">'+ctl+'</div>':''}${notice(g)}${horizonPanel(g)}${refPanel(g)}${routePanel(g)}
-<div class="mobonly bdtools"><button class="link" data-a="bmode">${isMini()?'Показати описи локацій':'Згорнути описи (компактно)'}</button></div><div class="board ${isMini()?'mini':''}">${tiles}</div>${wholg}<div id="actions" class="box act" ${aw?.kind==='refuge'?'style="display:none"':''}>${g.r?.abilities.map(n=>'<button data-a="ability" data-v="'+n+'">'+esc(S.defs.R['e'+n].name)+' · '+esc(S.defs.R['e'+n].text)+'</button>').join('')||''}${aw?.kind==='refuge'?'':ctl}</div><div class="pl">${pcs}</div>
+<div class="mobonly bdtools"><button class="link" data-a="bmode">${isMini()?'Показати описи локацій':'Згорнути описи (компактно)'}</button></div><div class="board ${isMini()?'mini':''}">${tiles}</div>${wholg}<div id="actions" class="box act${g.phase==='end'&&!aw?' roundEnd':''}" ${aw?.kind==='refuge'?'style="display:none"':''}>${g.r?.abilities.map(n=>'<button data-a="ability" data-v="'+n+'">'+esc(S.defs.R['e'+n].name)+' · '+esc(S.defs.R['e'+n].text)+'</button>').join('')||''}${aw?.kind==='refuge'?'':ctl}</div><div class="pl">${pcs}</div>
 <details class="box" open><summary>${glyph("manual")} Журнал експедиції</summary><div class="log" id="lg">${g.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></details></div>`;
 const lg=$('#lg');if(lg)lg.scrollTop=1e5}
 const adjc=(a,b)=>a&&Math.abs(((a-1)/5|0)-((b-1)/5|0))+Math.abs((a-1)%5-(b-1)%5)===1;
@@ -1208,7 +1279,11 @@ else if(g.phase==='recon'){const wt=g.order.filter(id=>!P[id].locked);
  if(isC){if(!wt.length){me=true;t='Ваш хід: усі Астронавти обрали локації';s='Зіграйте карту Фази 1 (за бажанням) або перейдіть до Полювання.'}else{t='Астронавти обирають локації';s='Чекаємо: '+w(wt)}}
  else if(!P[S.me].locked){me=true;t=ui.play.length?'Вибрано · '+ui.play.map(LN).join(' + '):'Оберіть локацію';s=ui.play.length?'Перейдіть до дій, щоб підтвердити вибір.':'Натисніть на доступну локацію на полі.'}else{t='Ви обрали локацію';s='Чекаємо: '+w(wt)}}
 else if(g.phase==='hunt'){if(isC){me=true;t='Ваш хід: полювання';s='Зіграйте карту (за бажанням) і розставте жетони на полі.'}else{t='Істота полює';s='Чекаємо на її жетони.'}}
-else if(g.phase==='end'){t='Фаза 4: Кінець ходу';if(g.endWait.includes(S.me)){me=true;s=isC?'Можна зіграти карти Фази 4 (Вистежування, Стазис), потім натисніть «Готовий».':'Подивіться результат розплати на полі й натисніть «Готовий». Можна зіграти карти Фази 4.'}else s='Чекаємо: '+w(g.endWait)}
+else if(g.phase==='end'){
+   me=g.endWait.includes(S.me);
+   t=me?'Підтвердьте готовність':'Ви готові';
+   s=me?'Перед підтвердженням можна зіграти доступну карту фази 4.':'Очікуємо на інших гравців · '+g.endWait.length;
+ }
 else t='Розплата…';
 return `<div class="banner ${me?'me':''}" role="status"><div>${t}${s?`<small>${s}</small>`:''}</div>${me&&aw?.kind!=='refuge'?'<button data-a="actions">До дій '+glyph('arrow')+'</button>':''}</div>`}
 function survSec(g,my,aw){const p=g.P[S.me];let h='';
@@ -1228,19 +1303,40 @@ case'holohrama':t=pd.from?'Голограма: клікніть сусідню �
 case'tryvoha':t='Тривога: клікніть локацію, у якій жетони Полювання не діятимуть.';break}
 return `<div class="msg"><b>${t}</b><div class="btns">${cancel}</div></div>`}
 const hEff=(g,c)=>c.k==='spohad'?g.hunt.top:c.k;
-function huntSec(g,my,aw){let h='';const k2=aw&&aw.kind;
-const can=(d,c)=>{const k=hEff(g,c);if(!k)return false;const dd=S.defs.HUNT[k];
-if(g.fx.noHunt||(!c.intuition&&g.hunt.used>=g.huntLimit))return false;
-if(dd.sym?.includes('T')&&g.fx.shelter.length)return false;
-const ph=dd.phase;if(ph===1)return g.phase==='recon'&&!aw;if(ph===2)return g.phase==='hunt'&&!aw&&!g.tokens;if(ph===3)return g.phase==='payoff'&&k2==='window';return g.phase==='end'};
-h+=`<div class="sec"><h3>${glyph("beast")} Карти полювання <small>Зіграно ${g.hunt.used} / ${g.huntLimit} · У колоді ${g.hunt.deck}</small></h3>${cards(my.hand,'HUNT','hunt','h','Зіграти',can)}</div>`;
+const huntTargets={zaliak:'astroR',fobia:'astro',prymus:'astro',peredchuttia:'astro',epidemia:'astro',kataklizm:'tile',sylove:'pair',obkhid:'obkhid'};
+function huntReason(g,c){
+ const d=S.defs.HUNT[hEff(g,c)];
+ if(!d)return 'Немає карти для копіювання';
+ if(g.fx.noHunt)return 'Полювання заблоковане';
+ if(!c.intuition&&g.hunt.used>=g.huntLimit)return 'Ліміт карт на раунд вичерпано';
+ if(d.sym?.includes('T')&&g.fx.shelter.length)return 'Ціль заблокована Криївкою';
+ const phase=['','recon','hunt','payoff','end'][d.phase];
+ if(g.phase!==phase)return d.phase===2?'Доступно у фазі 2 · Полювання':'Доступно у фазі '+d.phase;
+ if(d.phase===2&&g.tokens)return 'Жетони вже розставлено';
+ if(d.phase===3?g.await?.kind!=='window':!!g.await)return 'Завершіть поточну дію';
+ return '';
+}
+function huntButton(g,c){
+ const reason=huntReason(g,c),type=huntTargets[hEff(g,c)];
+ const targeted=type==='astro'||type==='astroR';
+ if(!reason&&targeted&&ui.pend?.id===c.id){
+   const resist=type==='astroR';
+   const ids=g.order.filter(id=>!g.P[id].left&&(!resist||['resist2','resist4'].includes(g.P[id].action)));
+   return `<div class="huntTargets" role="group" aria-label="Оберіть астронавта">
+     <strong>${resist?'Хто чинить опір?':'Оберіть астронавта'}</strong>
+     ${ids.map(id=>`<button data-a="hp-astro" data-v="${id}" style="--player:${COL[g.order.indexOf(id)%COL.length]}">${glyph('suit')}${esc(nm(id))}</button>`).join('')||'<span>Немає доступних цілей.</span>'}
+     <button data-a="pcancel">Скасувати</button></div>`;
+ }
+ return `<button data-a="hunt" data-v="${c.id}" ${reason?'disabled':''}>${reason||(targeted?'Зіграти · обрати ціль':'Зіграти')}</button>`;
+}
+function huntSec(g,my,aw){let h='';
+h+=`<div class="sec"><h3>${glyph("beast")} Карти полювання <small>Зіграно ${g.hunt.used} / ${g.huntLimit} · У колоді ${g.hunt.deck}</small></h3>${cards(my.hand,'HUNT','hunt','h','Зіграти')}</div>`;
 h+=huntPend(g,my);
 if(my.clog.length)h+=`<div class="sec clg"><h3>Розвідані дані (бачите лише ви)</h3>${my.clog.map(l=>`<p>${esc(l)}</p>`).join('')}</div>`;
 return h}
 function huntPend(g,my){const pd=ui.pend;if(!pd||pd.type.slice(0,2)!=='h-')return '';const cancel='<button data-a="pcancel">Скасувати</button>';
 switch(pd.type){
-case'h-astro':case'h-astroR':{const R=pd.type==='h-astroR',ids=R?g.order.filter(id=>g.P[id].action==='resist2'||g.P[id].action==='resist4'):g.order;
-return `<div class="msg"><b>Оберіть Астронавта${R?' (того, що чинить опір)':''}:</b><div class="btns">${ids.length?ids.map(id=>`<button data-a="hp-astro" data-v="${id}">${esc(nm(id))}</button>`).join(''):'<span class="tag">Зараз ніхто не чинить опір.</span>'}${cancel}</div></div>`}
+case'h-astro':case'h-astroR':return '';
 case'h-tile':return `<div class="msg"><b>Катаклізм:</b> клікніть локацію, ефект якої стане неактивним.<div class="btns">${cancel}</div></div>`;
 case'h-pair':return `<div class="msg"><b>Силове поле:</b> клікніть дві суміжні локації${pd.sel.length?' (оберіть підсвічену сусідню)':''}. Карти цих локацій не можна буде грати.<div class="btns">${cancel}</div></div>`;
 case'h-obkhid':{const ids=g.order.filter(id=>g.P[id].played&&g.P[id].played.length),t=pd.target;
@@ -1357,9 +1453,19 @@ case'toBoard':return $('.board')?.scrollIntoView({block:'center'});
 case'submit':return post('submit',{action:ui.act,special:S.my.surv.find(c=>c.k===ui.special)?.id,resist:ui.res,play:ui.play,up:ui.up==null?undefined:ui.up});
 case'upsel':ui.up=ui.up===n?null:n;return render();
 case'hunt':{const c=S.my.hand.find(x=>x.id===n),k=hEff(g,c);if(!k)return toast('Спогад: у вашому відбої немає карти для копіювання.');
-const T={zaliak:'astroR',fobia:'astro',prymus:'astro',peredchuttia:'astro',epidemia:'astro',kataklizm:'tile',sylove:'pair',obkhid:'obkhid'}[k];
-if(!T)return post('playHunt',{id:n});ui.pend={type:'h-'+T,id:n,sel:[],target:null,card:null,from:null};return render()}
-case'hp-astro':{const id=ui.pend.id;ui.pend=null;return post('playHunt',{id,target:v})}
+const T=huntTargets[k];
+if(!T)return post('playHunt',{id:n});
+ui.pend={type:'h-'+T,id:n,sel:[],target:null,card:null,from:null};render();
+if(T==='astro'||T==='astroR')$('.huntTargets')?.scrollIntoView?.({block:'nearest'});
+return;}
+case'hp-astro':{
+ const pd=ui.pend;
+ if(!pd||!['h-astro','h-astroR'].includes(pd.type))return;
+ ui.pend=null;
+ const result=await post('playHunt',{id:pd.id,target:v});
+ if(result.err&&S.g===g){ui.pend=pd;render()}
+ return result;
+}
 case'hp-oastro':{const pd=ui.pend,pl=g.P[v].played,wh=g.P[v].where;pd.target=v;if(pl.length===1){pd.card=pl[0];pd.from=wh[0]}else{pd.card=null;pd.from=null}return render()}
 case'hp-ocard':{const pd=ui.pend,pl=g.P[pd.target].played,wh=g.P[pd.target].where,i=pl.indexOf(n);pd.card=n;pd.from=wh[i];return render()}
 case'prymus':{const k=ui.keep;ui.keep=null;return post('answer',{v:{keep:k}})}

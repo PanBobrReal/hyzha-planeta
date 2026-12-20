@@ -320,7 +320,34 @@ async function locationPrompts(){
  assert.match(show({kind:'krik'}),/data-v="3" aria-pressed="true"/);
  rooms.delete(room.code);
 }
+async function epidemic(){
+ const r=create(3,false),g=r.g,[first,second]=g.order;
+ const card={id:g.nid++,k:'epidemia'};
+ g.hunt.hand=[card];
+ const paint=()=>browser.paint(view(r,g.cid));
+ const press=(a,v)=>click({preventDefault(){},target:{closest:()=>({dataset:{a,v:String(v)}})}});
+ for(const id of g.order){g.P[id].surv=[];r.send(id,'submit',{play:[2]})}
+ paint();
+ assert.match(app.innerHTML,/disabled>Доступно у фазі 2/);
+ r.send(g.cid,'toHunt');paint();
+ await press('hunt',card.id);
+ assert.equal((app.innerHTML.match(/data-a="hp-astro"/g)||[]).length,2);
+ await press('pcancel');
+ assert(!app.innerHTML.includes('data-a="hp-astro"'));
+ assert.equal(g.hunt.hand.length,1);
+ await press('hunt',card.id);
+ browser.fetch=async(_,opts)=>({json:()=>api({...JSON.parse(opts.body),room:r.code,pid:g.cid,tk:r.players.find(p=>p.id===g.cid).tk})});
+ try{assert((await press('hp-astro',first)).ok)}finally{delete browser.fetch}
+ assert.deepEqual(g.flags.epidemic,[first]);
+ r.send(g.cid,'tokens',{creature:4,artemia:[],target:[]});
+ assert.equal(g.phase,'end');
+ assert.equal(g.P[first].will,3);
+ assert.equal(g.P[second].will,2);
+ paint();assert.match(app.innerHTML,/class="roundSummary"/);
+ rooms.delete(r.code);
+}
 async function main(){
+await epidemic();
 rules();interactions();photographedTracks();artefactLobby();
 for(let n=2;n<=7;n++)for(let mode=0;mode<7;mode++)for(let j=0;j<10;j++)play(n,mode,j===0);
 await boardSelection();
