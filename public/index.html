@@ -463,7 +463,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .mission .tile:is(.selectedPlace,.sel){outline:2px solid var(--aq);outline-offset:-2px;box-shadow:inset 0 -4px var(--aq),0 0 13px #57ebcb38}
 .mission .selectedPlace .n{background:var(--aq);color:#09232c}
 .mission .tile:has(.tk .sig-beast){box-shadow:inset 0 0 0 2px var(--red)}
-.mission .tile:hover .vista,.mission .tile:has(.tk:not(:empty)) .vista{filter:brightness(1.09)}
+.mission .tile:not(.off,.reconUnavailable,.effectBlocked):is(:hover,:has(.tk:not(:empty))) .vista{filter:brightness(1.09)}
 .mission .tile:hover{outline:1px solid var(--aq)}
 .mission .act:empty{display:none}
 .mission .act{padding:18px;scroll-margin-top:15px}
@@ -648,10 +648,11 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
  .mission .act .chips.eq:has([data-a=act]){grid-template-columns:repeat(2,minmax(0,1fr))}
  .mission .act .chip[data-a=act]{flex-direction:column;align-items:flex-start;padding:10px}
 }
-.mission .tile.reconUnavailable:not(.off,.selectedPlace){opacity:.58;filter:saturate(.55)}
+.mission .tile.reconUnavailable:not(.off,.selectedPlace) :is(.t,.dsc,.rs){color:#a7b3bb}
 /* Keep inactive landscapes grey even after a touch or when a token is present. */
 .mission .board .tile.off{background:#161c21;border-color:#424b51}
-.mission .board .tile.off .vista{filter:grayscale(1) brightness(.57)}
+.mission .board .tile:is(.off,.reconUnavailable,.effectBlocked) .vista{filter:grayscale(1) brightness(.57)}
+.mission .board .tile.effectBlocked .n{text-decoration:line-through}
 .mission .board .tile.off :is(.t,.dsc,.rs){color:#abb2b8}
 .mission .board .tile.off .n{background:#181d22;color:#bac1c6;border-color:#636b70}
 .mission .board.mini .tile.off .vista{opacity:.28}
@@ -985,6 +986,15 @@ function routePanel(g){
  ${g.track?.length?'<small>Фішки волі на треку · '+g.track.length+'</small>':''}
  ${g.bonus&&g.phase!=='over'?'<small>'+glyph('artemia')+' Істота може розмістити додатковий жетон Артемії.</small>':''}</section>`;
 }
+function blockedEffect(g,n){
+ const f=g.fx;
+ if(g.horizons?.inert)return 'Інерція';
+ if(f.alarm.includes(n))return 'Тривога';
+ if(f.cataclysm.includes(n))return 'Катаклізм';
+ if(f.pereshkody&&['coast','rubble'].includes(g.ids[n]))return 'Перешкоди';
+ if(f.epidemic.some(id=>g.P[id]?.where?.includes(n)))return 'Епідемія';
+ return '';
+}
 function game(){const g=S.g,my=S.my,isC=S.me===g.cid,key=g.turn+g.phase;
 if(ui.key!==key)ui={key,act:'none',res:[],play:[],pend:null,d:{c:null,t:[],a:[],v:[],vp:null},mode:'c',swap:false,sw:[]};
 const aw=g.await,mine=aw&&(aw.pid===S.me||(aw.pids&&aw.pids.includes(S.me))||((aw.kind==='window'||aw.kind==='window2')&&!isC)),PH={setup:'Підготовка',evolution:'Фаза 5 · Еволюція',recon:'Фаза 1: Розвідка',hunt:'Фаза 2: Полювання',payoff:'Фаза 3: Розплата',end:'Фаза 4: Кінець ходу',over:'Кінець гри'}[g.phase];
@@ -997,7 +1007,10 @@ const pd=ui.pend,sel=pd&&((pd.type==='hybnyi'&&g.tokens&&[g.tokens.creature,g.to
 const wids=g.order.filter(id=>{const w=g.P[id].where||g.P[id].played;return w&&w.includes(n)}),wl=isMob()?(isMini()?3:4):5,wcol=id=>COL[g.order.indexOf(id)%COL.length];
 const who=wids.slice(0,wl).map(id=>`<span class="who" title="${esc(nm(id))}" style="--c:${wcol(id)}"><span class="wn">${esc(nm(id).slice(0,9))}</span><span class="wi">${esc(nm(id).slice(0,1).toUpperCase())}</span></span>`).join('')+(wids.length>wl?`<span class="who more" title="${esc(wids.slice(wl).map(nm).join(', '))}">+${wids.length-wl}</span>`:'');
 const sealed=g.ids[n]==='sealed',act=n<=5||(!sealed&&g.horizons?.maze)||(g.r&&!g.r.variant&&g.r.pos===n)||!!(g.taken&&g.taken[n]),nd=g.hunt.need,hint=isC&&g.phase==='hunt'&&((ui.mode==='t'&&nd.pair&&!fxx.forbidden.length&&dr.t.length===1&&adjc(dr.t[0],n))||(ui.mode==='v'&&dr.vp!=null&&adjc(dr.vp,n)));
-tiles+=`<button class="tile ${pool?(pool.includes(n)?route.includes(n)?'selectedPlace':'reconOption':'reconUnavailable'):''} ${(g.r&&!g.r.variant&&g.r.pos===n)?'refpos':''} ${sel||hint?'sel':''} ${act?'':'off'} ${shl.includes(n)?'shl':''} ${g.fx.forbidden.includes(n)?'forb':''}" data-a="tile" ${pool?'aria-pressed="'+route.includes(n)+'"':''} data-v="${n}" title="${esc(S.defs.LOC[n][1])}${act?'':' (Стане активною, коли хтось візьме цю карту з резерву)'}">${landscape(g.ids[n],n)}<span class="tk">${t.join('')}</span><span class="n">${sealed?'?':String(printed(n)).padStart(2,'0')}</span><div class="t">${LN(n)}</div><small class="dsc">${esc(S.defs.LOC[n][1])}</small><small class="rs">${sealed?'<span class="rl">Під «'+LN(n-5)+'»</span>':n>=6?'<span class="rl">Резерв: </span><span class="rm">×</span>'+g.reserve[n]+(act?'':'<span class="ri"> · неактивна</span>'):'&nbsp;'}</small><div class="whos">${who}</div></button>`}
+const blocked=blockedEffect(g,n);
+const reason=sealed?'Закрита локація':!act?'Локація ще неактивна':blocked?'Ефект неактивний · '+blocked:
+ pool&&!pool.includes(n)?(fxx.forbidden.includes(n)?'Силове поле':'Карта недоступна для розвідки'):'';
+tiles+=`<button class="tile ${pool?(pool.includes(n)?route.includes(n)?'selectedPlace':'reconOption':'reconUnavailable'):''} ${(g.r&&!g.r.variant&&g.r.pos===n)?'refpos':''} ${sel||hint?'sel':''} ${act?'':'off'} ${blocked?'effectBlocked':''} ${shl.includes(n)?'shl':''} ${g.fx.forbidden.includes(n)?'forb':''}" data-a="tile" ${pool?'aria-pressed="'+route.includes(n)+'"':''} data-v="${n}" title="${esc(S.defs.LOC[n][1])}${reason?' ('+esc(reason)+')':''}">${landscape(g.ids[n],n)}<span class="tk">${t.join('')}</span><span class="n">${sealed?'?':String(printed(n)).padStart(2,'0')}</span><div class="t">${LN(n)}</div><small class="dsc">${esc(S.defs.LOC[n][1])}</small><small class="rs">${sealed?'<span class="rl">Під «'+LN(n-5)+'»</span>':n>=6?'<span class="rl">Резерв: </span><span class="rm">×</span>'+g.reserve[n]+(act?'':'<span class="ri"> · неактивна</span>'):'&nbsp;'}</small><div class="whos">${who}</div></button>`}
 const wlg=g.order.filter(id=>g.P[id].where),wholg=wlg.length?`<div class="wholg">${wlg.map(id=>`<span><i style="background:${COL[g.order.indexOf(id)%COL.length]}"></i><b>${esc(nm(id))}</b> → ${g.P[id].where.map(LN).join(' + ')}</span>`).join('')}</div>`:'';
 const on=id=>(S.players.find(p=>p.id===id)||{}).on,kick=id=>S.host===S.me&&id!==S.me?`<button class="danger sm" data-a="kick" data-v="${id}">Видалити</button>`:'';
 const crt=`<div class="pc ${isC?'me':''}"><b>${glyph('beast')} ${esc(nm(g.cid))}</b>${isC?' (ви)':''} <span class="tag">Істота${on(g.cid)?'':' · не в мережі'}</span>${kick(g.cid)}<br><span class="tag">Карт Полювання в руці: ${g.hunt.count} · в колоді: ${g.hunt.deck}</span></div>`;
