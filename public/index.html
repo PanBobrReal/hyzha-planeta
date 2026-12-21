@@ -839,6 +839,31 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
  .decisionActions{grid-template-columns:1fr}
  .decisionRow .pickGrid{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
 }
+
+/* Shared card layout: keep artwork, titles and controls outside the scroll area. */
+.cardCopy,.handplace>small,.placePick>.placeText,.refcard>span,.card.rc>.x,.board:not(.mini) .dsc,.relics .relic>span:not(.vista){
+ display:block;flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-wrap:anywhere;
+ scrollbar-width:thin;scrollbar-color:#628b99 #07121c55;padding-inline-end:4px;
+}
+.sitecard,.mission .handplace,.mission .placePick:has(.placeText){height:14rem}
+.sitecard .sitepic,.card.rc>button,.card.rc>.ct,.refcard>em{flex:none}
+.sitecard .siteinfo{display:flex;flex-direction:column;flex:1;min-height:0}
+.sitecard .siteinfo small{display:block;line-height:1.3}
+.station .relics .relic:not(.roll){height:10.75rem}
+.mission .board:not(.mini) .tile{height:calc(11.75rem + clamp(65px,7vw,97px))}
+.board:not(.mini) .tile .dsc{width:100%}
+.board:not(.mini) .tile .whos:not(:empty){
+ width:100%;max-height:3.4rem;overflow-y:auto;scrollbar-width:thin;overflow-wrap:anywhere;flex:none;
+}
+.refcard,.card.rc{height:14rem;overflow-wrap:anywhere}
+.card.rc:has(>.vista){height:21rem}
+.card.rc:has(>.huntTargets)>.x{display:none}
+.card.rc>.huntTargets{min-height:0;flex:1;grid-template-rows:auto minmax(0,1fr) auto}
+.huntChoices{display:grid;gap:6px;align-content:start;overflow-y:auto;scrollbar-width:thin}
+@media(max-width:700px){
+ .mission .board:not(.mini) .tile{height:16.5rem}
+ .sitecard,.mission .handplace,.mission .placePick:has(.placeText){height:13.5rem}
+}
 </style></head><body><div id="app"></div><div id="toast" role="alert"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -919,7 +944,7 @@ function siteCard(n,key,name,text,note,input=''){
  const tag=input?'label':'div';
  return `<${tag} class="sitecard">
  <span class="sitepic">${landscape(key)}<span class="siteid">${String(n).padStart(2,'0')}</span>${input}<strong>${esc(name)}</strong></span>
- <span class="siteinfo"><small>${esc(note)}</small>${esc(text)}</span></${tag}>`;
+ <span class="siteinfo"><small>${esc(note)}</small><span class="cardCopy">${esc(text)}</span></span></${tag}>`;
 }
 function horizonsPicker(locked,toggle){
  const {slots,draft}=S.hz,maze=slots.includes(5),mixed=maze&&draft&&!S.refuge;
@@ -1356,7 +1381,7 @@ function huntButton(g,c){
    const ids=g.order.filter(id=>!g.P[id].left&&(!resist||['resist2','resist4'].includes(g.P[id].action)));
    return `<div class="huntTargets" role="group" aria-label="Оберіть астронавта">
      <strong>${resist?'Хто чинить опір?':'Оберіть астронавта'}</strong>
-     ${ids.map(id=>`<button data-a="hp-astro" data-v="${id}" style="--player:${COL[g.order.indexOf(id)%COL.length]}">${glyph('suit')}${esc(nm(id))}</button>`).join('')||'<span>Немає доступних цілей.</span>'}
+     <div class="huntChoices">${ids.map(id=>`<button data-a="hp-astro" data-v="${id}" style="--player:${COL[g.order.indexOf(id)%COL.length]}">${glyph('suit')}${esc(nm(id))}</button>`).join('')||'<span>Немає доступних цілей.</span>'}</div>
      <button data-a="pcancel">Скасувати</button></div>`;
  }
  return `<button data-a="hunt" data-v="${c.id}" ${reason?'disabled':''}>${reason||(targeted?'Зіграти · обрати ціль':'Зіграти')}</button>`;
@@ -1590,12 +1615,22 @@ case'mycok':{const pos=ui.myc;ui.myc=null;return post('answer',{v:{m:'tokens',po
 case'ans-keepc':return ans({keep:n});case'ans-ds':return ans({id:n});case'ans-dl':return ans({c:n});
 }});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t&&t.id==='nm')nameOk();else if(t&&t.id==='rc')enter('join')});
+const scrollAreas='.cardCopy,.handplace>small,.placePick>.placeText,.refcard>span,.card.rc>.x,.board:not(.mini) .dsc,.relics .relic>span:not(.vista),.huntChoices';
 function render(){
  if(!S)return;
+ // Room updates rebuild the DOM while a player may still be reading a card.
+ const positions=new Map();
+ document.querySelectorAll?.(scrollAreas).forEach((el,i)=>{
+   if(el.scrollTop)positions.set(i,[el.textContent,el.scrollTop]);
+ });
  const open=Array.from(document.querySelectorAll?.('.refbox details')||[],d=>d.open);
  const focus=document.activeElement;
  const site=focus?.closest?.('.sectors')&&focus;
  S.started?game():lobby();
+ if(positions.size)document.querySelectorAll?.(scrollAreas).forEach((el,i)=>{
+   const prev=positions.get(i);
+   if(prev&&prev[0]===el.textContent)el.scrollTop=prev[1];
+ });
  if(site&&!S.started)$(site.id?'#'+site.id:'[data-hz="'+site.dataset.hz+'"]')?.focus({preventScroll:true});
  document.querySelectorAll?.('.refbox details').forEach((d,i)=>{if(i<open.length)d.open=open[i]});
 }
