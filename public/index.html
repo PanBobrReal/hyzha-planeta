@@ -864,7 +864,46 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
  .mission .board:not(.mini) .tile{height:16.5rem}
  .sitecard,.mission .handplace,.mission .placePick:has(.placeText){height:13.5rem}
 }
-</style></head><body><div id="app"></div><div id="toast" role="alert"></div>
+
+/* Refuge decisions stay above the board without moving the page. */
+html:has(#choice[open]){overflow:hidden}
+dialog#choice{margin:auto;padding:0;width:min(var(--width),94vw);max-width:none;max-height:90vh;max-height:90dvh;color:#f1f8ff;background:#0c1824;border:1px solid #446076;border-radius:18px;box-shadow:0 24px 90px #0009;overflow:hidden}
+#choice[open]{display:flex;flex-direction:column;gap:0}
+#choice::backdrop{background:#020911bb;backdrop-filter:blur(5px)}
+#choice header,#choice footer,.choiceBar{display:flex;align-items:center;gap:12px;flex:none}
+#choice header{padding:20px;background:linear-gradient(95deg,#102536 20%,#0f1c32ad),url('artemia.jpg') center/cover;border-bottom:1px solid #365165}
+#choice header>.sig{width:44px;height:44px;padding:9px;border-radius:12px;background:#091522bf;color:var(--tone);border:1px solid currentColor}
+#choice header small{color:var(--tone);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+#choice h2{font:600 clamp(16px,2vw,21px)/1.35 Unbounded,system-ui;margin:4px 0 0;overflow-wrap:anywhere}
+#choice header button{margin-left:auto;flex:none;background:#091824c9;font-size:13px;color:#cfdeeb}
+.choiceBody{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px;scrollbar-width:thin}
+#choice .refrow{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));gap:12px}
+#choice .refcard{height:15rem;border-radius:12px;background:linear-gradient(155deg,color-mix(in srgb,var(--ink) 11%,#101c2a),#101c2a 60%);padding:15px}
+#choice .refcard b{font:600 16px/1.32 Unbounded,system-ui}
+#choice .refcard em{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+#choice .refcard[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:color-mix(in srgb,var(--ink) 15%,#101c2a)}
+#choice .refcard[aria-pressed=false] em .sig{visibility:hidden}
+.choiceBar{flex-wrap:wrap;gap:9px}
+.refrow+.choiceBar,.pickGrid+.choiceBar{margin-top:14px}
+.choiceBar button{flex:1 1 180px;white-space:normal;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#152b3b;color:#e1edf7;border:1px solid #365567;font-weight:650}
+.choiceBar button:hover{border-color:var(--tone);color:var(--tone)}
+#choice footer{padding:14px 18px;background:#112231;border-top:1px solid #2a4152;justify-content:flex-end;flex-wrap:wrap}
+#choice footer span{flex:1 1 130px;font-size:14px;color:#c2d5e2;overflow-wrap:anywhere}
+#choice button{min-height:42px}
+#choice .confirmChoice:enabled,#resumeChoice{background:var(--tone,#6aebd5);color:#071622;font-weight:750;border:0}
+#resumeChoice{position:fixed;z-index:40;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:46px;white-space:nowrap;box-shadow:0 6px 24px #0009;border-radius:24px;padding:0 20px}
+#choice[open]+#resumeChoice,#resumeChoice[hidden]{display:none}
+#choice .choiceError{color:#ffb0a4;margin:0 18px 12px}
+@media(max-width:550px){
+ dialog#choice{margin:auto auto 0;width:100%;border-radius:17px 17px 0 0}
+ #choice header,.choiceBody,#choice footer{padding:13px;gap:8px}
+ #choice header>.sig{display:none}
+ #choice footer{padding-bottom:calc(13px + env(safe-area-inset-bottom))}
+ #choice .refcard{height:12rem;padding:11px;gap:5px}
+ #choice .refcard em{padding-top:6px}
+ #choice .refcard small .sig{width:23px;height:23px;padding:3px}
+}
+</style></head><body><div id="app"></div><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let hs={step:localStorage.hpn?'choose':'name',name:localStorage.hpn||''},ses=JSON.parse(localStorage.hp||'null'),S=null,es=null,ui={};
@@ -875,7 +914,7 @@ if(MQ&&MQ.addEventListener)MQ.addEventListener('change',()=>{if(typeof S!=='unde
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='cp')return post('setCreature',{pick:t.value||null});if(t.id==='ex')return post('expert',{v:t.checked});if(t.name==='trackSide')return post('trackSide',{key:t.value});if(t.name==='baseTen')return post('baseTen',{key:t.value});if(t.name==='site-drone'||t.name==='site-fog')return post('promos',{drone:$('#drone').checked,fog:$('#fog').checked});if(t.id==='refuge'||t.id==='variant')return post(t.id,{v:t.checked});if(!t||!(t.id==='hz'||t.id==='draft'||(t.dataset&&t.dataset.hz!=null)))return;const on=$('#hz').checked,bx=[...document.querySelectorAll('[data-hz]')];post('hz',{on,draft:!!$('#draft')?.checked,slots:bx.length?bx.filter(x=>x.checked).map(x=>+x.dataset.hz).concat(S.hz.slots.filter(n=>!bx.some(x=>+x.dataset.hz===n))):S.hz.slots})});
 const COL=['#ff9f6b','#6bd0ff','#d79bff','#ffe36b','#7dffa8','#ff7b9c'];
 function goHome(){if(es)es.close();localStorage.removeItem('hp');ses=null;S=null;ui={};history.replaceState(null,'','/');hs.step=hs.name?'choose':'name';home()}
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+function toast(t){const alert=$('#choice[open] .choiceError');if(alert){alert.hidden=false;alert.textContent=t;return}const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
 async function post(a,x={}){
  const phase={toHunt:1,tokens:2,ready:3,endready:4}[a];
  if(phase&&S?.g&&S.me===S.g.cid){
@@ -885,6 +924,7 @@ async function post(a,x={}){
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,room:ses&&ses.room,pid:ses&&ses.pid,tk:ses&&ses.tk,...x})});const j=await r.json();if(j.err)toast(j.err);return j}
 function connect(){if(es)es.close();es=new EventSource(`/events?room=${ses.room}&pid=${ses.pid}&tk=${ses.tk}`);es.onmessage=e=>{S=JSON.parse(e.data);render()};es.addEventListener('bad',goHome);es.addEventListener('closed',()=>{toast('Господар закрив кімнату');goHome()})}
 function home(){
+ syncChoice(null);
  const rc=qroom(),st=hs.step;
  const enterButton=(action,text,icon)=>`<button class="entry ${action==='showjoin'?'secondary':''}" data-a="${action}">${glyph(icon)}<b>${text}</b>${glyph('arrow')}</button>`;
  const form=st==='name'?`
@@ -984,6 +1024,7 @@ function trackSettings(host){
  return '<fieldset class="sidePicker"><legend class="subcaption">Сторона основного поля</legend><div>'+options.join('')+'</div></fieldset>';
 }
 function lobby(){
+ syncChoice(null);
  const host=S.host===S.me,locked=host?'':'disabled',count=S.players.length;
  const invite=location.origin+'/?room='+S.room;
  const team=S.players.map((p,i)=>`<div class="member" style="--tone:${['#62e2ce','#ffad71','#9db8ff','#ef99ce','#c3ef87','#e9c47a','#bd95ff'][i]}">
@@ -1279,6 +1320,41 @@ function roundSummary(g){
    <span>${glyph('beacon')} ${rescue}</span></div>
  </section>`;
 }
+// Keep the current decision mounted across room updates, including while viewing the board.
+function syncChoice(a,phase){
+ const box=$('#choice'),resume=$('#resumeChoice');
+ if(!box?.showModal)return;
+ if(!a){
+   box.close();box.replaceChildren();delete box.dataset.seq;resume.hidden=true;return;
+ }
+ if(box.dataset.seq===String(a.seq))return;
+ box.dataset.seq=String(a.seq);
+ const cards=[],actions=[],places=[];
+ let skip='';
+ a.options.forEach((o,i)=>{
+   const direct='<button data-a="ans" data-j=\''+JSON.stringify({seq:a.seq,i})+'\'>'+esc(o.label)+'</button>';
+   if(o.card)cards.push(refCard(o.card,o.label===S.defs.R[o.card].name?'Обрати':o.label,a.seq+'-'+i));
+   else if(o.place)places.push(placeAnswer(o.place,{seq:a.seq,i}));
+   else if(o.label==='Пропустити')skip=direct;
+   else actions.push(direct);
+ });
+ const kind=a.options.find(o=>o.card)?.card[0]||(places.length?'l':S.me===S.g.cid?'e':'a');
+ box.style.setProperty('--tone',({e:'#e5adff',a:'#97caff',v:'#ffca88'})[kind]||'#6aebd5');
+ box.style.setProperty('--width',(places.length?950:cards.length?Math.min(1040,Math.max(530,cards.length*270)):560)+'px');
+ box.innerHTML='<header>'+crest(kind)+'<div><small>'+esc(phase)+' · Ваш хід</small><h2 id="choiceTitle" tabindex="-1" autofocus>'+esc(a.title)+'</h2></div><button data-a="viewBoard" title="Згорнути вибір">До поля</button></header>'+
+   '<div class="choiceBody">'+(cards.length?'<div class="refrow">'+cards.join('')+'</div>':'')+
+   (places.length?pickGrid(places):'')+(actions.length?'<div class="choiceBar">'+actions.join('')+'</div>':'')+'</div>'+
+   '<div class="choiceError" role="alert" hidden></div>'+
+   (skip||cards.length?'<footer>'+(cards.length?'<span aria-live="polite">Виберіть картку</span>':'')+skip+
+   (cards.length?'<button class="confirmChoice" data-a="confirmChoice" disabled>Підтвердити</button>':'')+'</footer>':'');
+ box.querySelectorAll('.refcard').forEach(card=>{
+   card.setAttribute('aria-pressed','false');
+   card.querySelector('em').insertAdjacentHTML('beforeend',glyph('check'));
+ });
+ resume.hidden=false;
+ if(!box.open)box.showModal();
+ box.querySelector('h2').focus({preventScroll:true});
+}
 function game(){const g=S.g,my=S.my,isC=S.me===g.cid,key=g.turn+g.phase;
 if(ui.key!==key)ui={key,act:'none',res:[],play:[],pend:null,d:{c:null,t:[],a:[],v:[],vp:null},mode:'c',swap:false,sw:[]};
 const aw=g.await,mine=aw&&(aw.pid===S.me||(aw.pids&&aw.pids.includes(S.me))||((aw.kind==='window'||aw.kind==='window2')&&!isC)),PH={setup:'Підготовка',evolution:'Фаза 5 · Еволюція',recon:'Фаза 1: Розвідка',hunt:'Фаза 2: Полювання',payoff:'Фаза 3: Розплата',end:'Фаза 4: Кінець ходу',over:'Кінець гри'}[g.phase];
@@ -1301,16 +1377,17 @@ const crt=`<div class="pc ${isC?'me':''}"><b>${glyph('beast')} ${esc(nm(g.cid))}
 const pcs=crt+g.order.map(id=>{const p=g.P[id],i=id===S.me;return `<div class="pc ${i?'me':''}"><b>${esc(nm(id))}</b>${i?' (ви)':''}${p.left?' <span class="tag">(вийшов)</span>':on(id)?'':' <span class="tag">(не в мережі)</span>'}${p.left?'':kick(id)}<br>${[0,1,2].map(k=>`<span class="pip ${k<p.will?'':'e'}"></span>`).join('')} <span class="tag">карт у руці ${p.hand} · Виживання ${p.surv}</span><br><span class="tag">Відбій:</span> ${p.disc===null?'<i class="tag">приховано (Димова завіса)</i>':p.disc.length?p.disc.slice().sort((a,b)=>a-b).map(c=>`<b title="${LN(c)}">${printed(c)}</b>`).join(' '):'—'}${p.hidden?' '+glyph('hidden'):''}${p.n&&g.phase!=='over'?' <span class="tag">+ зіграна цього ходу (піде у відбій у Фазі 4)</span>':''}<br><span class="tag">${g.phase==='recon'?(p.locked?'<span class=ok>'+glyph('check')+' обрав'+(p.action==='surrender'?' (поступився)':p.action&&p.action!=='none'?' (опір)':'')+'</span>':'обирає…'):''}${p.played?' Обрано: '+p.played.map(LN).join(' + ')+(p.where&&p.where.some((w,i)=>w!==p.played[i])?' → переміщено в '+p.where.map(LN).join(' + '):''):p.n&&g.phase!=='recon'?' Обрано: '+p.n+' карт(и)':''}${p.two&&g.phase==='recon'?(p.two==='fjord'?' · Фіорд: +1 карта зі скиду':' · грає 2 карти'):''}${p.up&&p.up.length?' · горілиць: '+p.up.map(LN).join(', '):''}</span></div>`}).join('');
 let ctl='';
 if(g.phase==='over'){ctl=`<div class="msg"><h3>${g.over==='astro'?'Астронавтів врятовано! Перемога Астронавтів.':g.over==='abort'?'Гру завершено: гравець вийшов. Нову партію можна почати з лобі.':'Планета асимілювала Астронавтів. Перемога Істоти.'}</h3>${S.host===S.me?'<button class="pri" data-a="again">Нова гра (повернутись до лобі)</button>':'<span class="tag">Господар може почати нову гру.</span>'}</div>`}
-else if(aw&&mine)ctl=prompt(aw);
+else if(aw&&mine&&(aw.kind!=='refuge'||!$('#choice')?.showModal))ctl=prompt(aw);
 else if(aw)ctl='';
 else if(g.phase==='end')ctl=roundSummary(g);
 if(g.phase==='end'&&!aw&&!isC)ctl+=survSec(g,my,aw);
 if(g.phase==='end'&&!aw&&isC)ctl+=huntSec(g,my,aw);
 if(!['setup','evolution'].includes(g.phase)&&(!aw||['window','window2'].includes(aw.kind))&&g.phase!=='over'&&g.phase!=='end'&&!(mine&&aw.kind!=='window'&&aw.kind!=='window2'))ctl+=role(isC,g,my,aw);
 $('#app').innerHTML=`<div class="wrap mission ${isC?'hunterview':''}">${missionBar(g,isC,PH)}
-${banner(g,isC,aw,mine)}${aw?.kind==='refuge'&&mine?'<div class="refstep">'+ctl+'</div>':''}${notice(g)}${horizonPanel(g)}${refPanel(g)}${routePanel(g)}
+${banner(g,isC,aw,mine)}${aw?.kind==='refuge'&&mine&&ctl?'<div class="refstep">'+ctl+'</div>':''}${notice(g)}${horizonPanel(g)}${refPanel(g)}${routePanel(g)}
 <div class="mobonly bdtools"><button class="link" data-a="bmode">${isMini()?'Показати описи локацій':'Згорнути описи (компактно)'}</button></div><div class="board ${isMini()?'mini':''}">${tiles}</div>${wholg}<div id="actions" class="box act${g.phase==='end'&&!aw?' roundEnd':''}" ${aw?.kind==='refuge'?'style="display:none"':''}>${g.r?.abilities.map(n=>'<button data-a="ability" data-v="'+n+'">'+esc(S.defs.R['e'+n].name)+' · '+esc(S.defs.R['e'+n].text)+'</button>').join('')||''}${aw?.kind==='refuge'?'':ctl}</div><div class="pl">${pcs}</div>
 <details class="box" open><summary>${glyph("manual")} Журнал експедиції</summary><div class="log" id="lg">${g.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></details></div>`;
+syncChoice(aw?.kind==='refuge'&&mine&&g.phase!=='over'?aw:null,PH);
 const lg=$('#lg');if(lg)lg.scrollTop=1e5}
 const adjc=(a,b)=>a&&Math.abs(((a-1)/5|0)-((b-1)/5|0))+Math.abs((a-1)%5-(b-1)%5)===1;
 function notice(g){if(g.phase==='over')return '';const f=g.fx,N=a=>a.map(id=>esc(nm(id))).join(', '),H=S.defs.HUNT,V=S.defs.SURV;let c='',l='';
@@ -1607,7 +1684,20 @@ case'keep':if(!ui.keep)ui.keep=[];toggle(ui.keep,n,2);return render();
 case'phobia':{const k=ui.keep;ui.keep=null;return post('answer',{v:{keep:k}})}
 case'pr':toggle(ui.pr,n,+(g.await&&g.await.n||2));return render();
 case'prok':{const c=ui.pr;ui.pr=null;return post('answer',{v:{cards:c}})}
-case'ability':return post('ability',{n});case'refpick':{const [seq,i]=v.split('-').map(Number);return ans({seq,i})}
+case'ability':return post('ability',{n});case'viewBoard':return $('#choice').close();
+case'resumeChoice':return $('#choice').showModal();
+case'refpick':{
+ const box=b.closest('#choice');
+ const [seq,i]=v.split('-').map(Number);
+ if(!box)return ans({seq,i});
+ box.querySelectorAll('.refcard').forEach(card=>card.setAttribute('aria-pressed',String(card===b)));
+ box.querySelector('footer span').textContent=b.querySelector('b').textContent;
+ const confirm=box.querySelector('.confirmChoice');
+ confirm.disabled=false;confirm.dataset.v=v;return;
+}
+case'confirmChoice':{
+ const [seq,i]=v.split('-').map(Number);return ans({seq,i});
+}
 case'ans':return ans(JSON.parse(b.dataset.j));
 case'ans-keep':return ans({keep:n});case'ans-portal':return ans({c:n});
 case'mycsel':{if(!ui.myc)ui.myc=[];toggle(ui.myc,n,(g.await&&g.await.maxT)||2);return render()}
