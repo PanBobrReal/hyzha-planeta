@@ -960,13 +960,23 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
 /* Equal tracks fill available space without stretching the last few cards. */
 .station .sectors :is(.sitegrid,.fixedsites){--columns:5;display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
 .station .sectors .sitecard{
- width:calc((100% + 9px)/var(--columns) - 9px);min-width:0;min-height:var(--siteHeight,0px);height:auto
+ width:calc((100% + 9px)/var(--columns) - 9px);min-width:0;height:212px
 }
 .station .mazepick{width:100%}
-.station .sectors .sitepic{height:84px}
+.station .sectors .sitepic{height:66px}
+.station .sectors .sitepic :is(input,.siteid){top:7px}
+.station .relics .relic .vista{height:66px;flex:none}
 .station .sectors .sitepic strong{font-size:clamp(12px,1.65cqi,15px);left:8px;right:4px;overflow-wrap:anywhere}
-.station .sectors .siteinfo{padding:10px;line-height:1.4;flex:auto}
-.station .sectors .siteinfo small{display:block}
+.station .sectors .siteinfo{padding:8px 9px;line-height:18px;flex:1}
+.station .sectors .siteinfo small{flex:none;line-height:16px;margin-bottom:4px}
+.station .cardCopy{
+ flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;
+ scrollbar-color:#93b9c344 transparent
+}
+.station .cardCopy:is(:hover,:focus-visible){scrollbar-color:#93b9c38c transparent}
+.station .cardCopy::-webkit-scrollbar{width:4px}
+.station .cardCopy::-webkit-scrollbar-thumb{background:#93b9c355;border-radius:4px}
+.station .cardCopy:focus-visible{outline:1px solid var(--light);outline-offset:2px}
 @container(max-width:729px){.station .sectors :is(.sitegrid,.fixedsites){--columns:4}}
 @container(max-width:599px){.station .sectors :is(.sitegrid,.fixedsites){--columns:3}}
 @container(max-width:479px){.station .sectors :is(.sitegrid,.fixedsites){--columns:2}}
@@ -1932,11 +1942,18 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.targ
 const scrollAreas='.huntChoices';
 function alignCards(){
  if(!S)return;
- const area=$(S.started?'.mission .act .sec:has(.card.h)':'.station .console');
+ if(!S.started){
+  for(const copy of document.querySelectorAll?.('.station .cardCopy')??[]){
+   if(copy.scrollHeight>copy.clientHeight)copy.tabIndex=0;
+   else copy.removeAttribute('tabindex');
+  }
+  return;
+ }
+ const area=$('.mission .act .sec:has(.card.h)');
  if(!area?.style)return;
- const property=S.started?'--huntHeight':'--siteHeight';
+ const property='--huntHeight';
  area.style.removeProperty(property);
- const cards=area.querySelectorAll(S.started?'.card.h:not(:has(.huntTargets))':'.sitecard');
+ const cards=area.querySelectorAll('.card.h:not(:has(.huntTargets))');
  const height=Math.max(0,...Array.from(cards,c=>c.offsetHeight));
  if(height)area.style.setProperty(property,height+'px');
 }
