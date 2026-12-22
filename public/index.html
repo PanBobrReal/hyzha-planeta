@@ -509,6 +509,12 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 
 
 .mission .act .sec>p.tag{max-width:78ch;font-size:14px;line-height:1.5}
+.mission .act .readyRow{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+.mission .act .readyRow .tag{margin:0;max-width:none;font-size:14px;line-height:1.5;text-wrap:pretty}
+@media(max-width:560px){
+ .mission .act .readyRow{grid-template-columns:1fr;gap:8px}
+ .mission .act .readyRow .tag{grid-row:1}
+}
 .mission .act .sec>p.reconHint{max-width:none;min-width:0;text-wrap:pretty}
 .mission .board.mini .tile{container-type:inline-size}
 .mission .board.mini .tile .t{font:700 clamp(8px,17cqi,12px)/1.2 'Segoe UI',sans-serif;text-wrap:balance}
@@ -1872,7 +1878,7 @@ return ''}
 function role(isC,g,my,aw,plan){let h='';
 if(isC){
 h+=huntSec(g,my,aw);
-if(aw&&aw.kind==='window')h+=`<div class="btns"><button class="pri" data-a="ready" ${g.cready?'disabled':''}>Готово</button><span class="tag">Можна зіграти карту Фази 3 (Катаклізм, Обхідний шлях), поки Астронавти вирішують.</span></div>`}
+if(aw&&aw.kind==='window')h+=`<div class="btns readyRow"><button class="pri" data-a="ready" ${g.cready?'disabled':''}>Готово</button><span class="tag">Поки астронавти обирають, можна зіграти «Катаклізм» або «Обхідний&nbsp;шлях».</span></div>`}
 else{const p=g.P[S.me],choosing=g.phase==='recon'&&!my.played.length;
 if(choosing)h+=recon(g,my,p,plan);
 h+=survSec(g,my,aw);
