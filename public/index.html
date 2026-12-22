@@ -863,6 +863,10 @@ dialog#choice{margin:auto;padding:0;width:min(var(--width),94vw);max-width:none;
 .choiceBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));grid-auto-rows:1fr;align-items:stretch;gap:9px}
 .refrow+.choiceBar,.pickGrid+.choiceBar{margin-top:14px}
 .choiceBar button{flex:1 1 180px;white-space:normal;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#152b3b;color:#e1edf7;border:1px solid #365567;font-weight:650}
+.choiceBar .evoPath{display:grid;align-content:center;justify-items:center;gap:6px;padding:14px 8px}
+.evoPath b{font-size:16px;line-height:1.35}
+.evoPath small{font-size:14px;font-weight:600;color:var(--tone);white-space:nowrap}
+@media(max-width:480px){.choiceBar:has(.evoPath){grid-template-columns:1fr}}
 .choiceBar button:hover{border-color:var(--tone);color:var(--tone)}
 #choice footer{padding:14px 18px;background:#112231;border-top:1px solid #2a4152;justify-content:flex-end;flex-wrap:wrap}
 #choice footer span{flex:1 1 130px;font-size:14px;color:#c2d5e2;overflow-wrap:anywhere}
@@ -975,13 +979,13 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
 .station .sectors .sitepic strong{font-size:clamp(12px,1.65cqi,15px);left:8px;right:4px;overflow-wrap:anywhere}
 .station .sectors .siteinfo{padding:8px 9px;line-height:18px;flex:1}
 .station .sectors .siteinfo small{flex:none;line-height:16px;margin-bottom:4px}
-.station .cardCopy{
- flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;
- scrollbar-color:#93b9c344 transparent
+.station .cardCopy{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none}
+.station .cardCopy::-webkit-scrollbar{display:none}
+.station .cardCopy.moreBelow{mask-image:linear-gradient(#000 calc(100% - 19px),#0002)}
+@media(forced-colors:active){
+ .station .cardCopy{scrollbar-width:auto}
+ .station .cardCopy.moreBelow{mask-image:none}
 }
-.station .cardCopy:is(:hover,:focus-visible){scrollbar-color:#93b9c38c transparent}
-.station .cardCopy::-webkit-scrollbar{width:4px}
-.station .cardCopy::-webkit-scrollbar-thumb{background:#93b9c355;border-radius:4px}
 .station .cardCopy:focus-visible{outline:1px solid var(--light);outline-offset:2px}
 @container(max-width:729px){.station .sectors :is(.sitegrid,.fixedsites){--columns:4}}
 @container(max-width:599px){.station .sectors :is(.sitegrid,.fixedsites){--columns:3}}
@@ -1665,7 +1669,10 @@ function buildRefugeChoice(box,a,phase){
  const cards=[],actions=[],places=[];
  let skip='';
  a.options.forEach((o,i)=>{
-   const direct='<button data-a="ans" data-j=\''+JSON.stringify({seq:a.seq,i})+'\'>'+esc(o.label)+'</button>';
+   const path=S.g.phase==='evolution'&&a.title==='Оберіть дію'&&o.label.includes(' · ');
+   const [name,bonus]=o.label.split(' · ');
+   const label=path?`<b>${esc(name)}</b><small>${esc(bonus)}</small>`:esc(o.label);
+   const direct=`<button class="${path?'evoPath':''}" data-a="ans" data-j='${JSON.stringify({seq:a.seq,i})}'>${label}</button>`;
    if(o.card)cards.push(refCard(o.card,o.label===S.defs.R[o.card].name?'Обрати':o.label,a.seq+'-'+i));
    else if(o.place)places.push(placeAnswer(o.place,{seq:a.seq,i}));
    else if(o.label==='Пропустити')skip=direct;
@@ -2106,10 +2113,15 @@ case'ans-keepc':return ans({keep:n});case'ans-ds':return ans({id:n});case'ans-dl
 }});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t&&t.id==='nm')nameOk();else if(t&&t.id==='rc')enter('join')});
 const scrollAreas='.huntChoices';
+function updateDescriptionFade(){
+ this.classList.toggle('moreBelow',this.scrollHeight-this.clientHeight-this.scrollTop>1);
+}
 function alignCards(){
  if(!S)return;
  if(!S.started){
   for(const copy of document.querySelectorAll?.('.station .cardCopy')??[]){
+   copy.onscroll=updateDescriptionFade;
+   updateDescriptionFade.call(copy);
    if(copy.scrollHeight>copy.clientHeight)copy.tabIndex=0;
    else copy.removeAttribute('tabindex');
   }
