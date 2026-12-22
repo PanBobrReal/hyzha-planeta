@@ -509,6 +509,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 
 
 .mission .act .sec>p.tag{max-width:78ch;font-size:14px;line-height:1.5}
+.mission .act .sec>p.reconHint{max-width:none;min-width:0;text-wrap:pretty}
 .mission .board.mini .tile{container-type:inline-size}
 .mission .board.mini .tile .t{font:700 clamp(8px,17cqi,12px)/1.2 'Segoe UI',sans-serif;text-wrap:balance}
 @media(min-width:880px){
@@ -1756,7 +1757,7 @@ const resistLabel=n=>!canResist?'Опір недоступний':disc.length<n?
 const A=[['none','Розвідка',false,'Без особливих дій'],['resist2','Опір · −1 воля',!ok2,resistLabel(2)],['resist4','Опір · −2 волі',!ok4,resistLabel(4)],['surrender','Поступитися',false,'Відновити волю й карти · +1 до асиміляції']];
 let h='';
 if(bad.length)h+=`<div class="msg">Силове поле ${glyph('block')}: у цьому раунді не можна грати карти локацій ${bad.map(LN).join(' і ')}.${lockedAct?' Оберіть іншу локацію.':' Інших карт у вас немає — оберіть Опір або Поступитися.'}</div>`;
-if(!lockedAct)h+=`<div class="sec"><h3>Оберіть дію${mapLink()}</h3><div class="chips eq">${A.map(a=>`<button class="chip ${u.act===a[0]?'s':''}" data-a="act" aria-pressed="${u.act===a[0]}" data-v="${a[0]}" ${a[2]?'disabled':''}>${glyph(a[0]==='none'?'land':a[0]==='surrender'?'return':'will')}<span><b>${a[1]}</b><small>${a[3]}</small></span></button>`).join('')}</div><p class="tag">Опір не просуває маркер Асиміляції. Втрата останньої Волі означає «Поступитися» (+1 до Асиміляції). Ви повертаєте всі скинуті карти. Зіграна карта потрапить до скиду після фази 4.</p></div>`;
+if(!lockedAct)h+=`<div class="sec"><h3>Оберіть дію${mapLink()}</h3><div class="chips eq">${A.map(a=>`<button class="chip ${u.act===a[0]?'s':''}" data-a="act" aria-pressed="${u.act===a[0]}" data-v="${a[0]}" ${a[2]?'disabled':''}>${glyph(a[0]==='none'?'land':a[0]==='surrender'?'return':'will')}<span><b>${a[1]}</b><small>${a[3]}</small></span></button>`).join('')}</div><p class="tag reconHint">Опір не просуває маркер асиміляції. Втративши останню фішку волі, ви поступаєтеся (+1&nbsp;до&nbsp;асиміляції) й повертаєте всі карти зі скиду. Зіграна карта потрапить до скиду після фази&nbsp;4.</p></div>`;
 if(special.length)h+='<div class="btns">'+special.map(c=>'<button class="chip '+(u.special===c.k?'s':'')+'" data-a="hzspecial" data-v="'+c.k+'">'+esc(S.defs.SURV[c.k].name)+' · '+esc(S.defs.SURV[c.k].text)+'</button>').join('')+'</div>';
 let k=0;
 if(u.act==='resist2'||u.act==='resist4'){k=resistCount(g,u.act==='resist2'?2:4);h+=`<div class="sec"><h3>Оберіть ${k} карти з відбою (${u.res.length}/${k})</h3>${chips(disc,u.res,'res')}</div>`;}
