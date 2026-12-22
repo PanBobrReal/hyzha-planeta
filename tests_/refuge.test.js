@@ -161,7 +161,20 @@ function interactions(){
   const promo=create(2,true,false,true),m=setup(promo);
   assert.equal(m.ids[6],'lDrone');assert.equal(m.ids[9],'lFog');
   const pe={pid:m.order[0],card:9,loc:9};
-  m.fog=['swamp','rubble'];doEffect(m,promo,pe,9).next();assert.deepEqual(m.fog,['rubble','swamp']);
+  for(const key of ['swamp','shelter','rubble','spring','artefact']){
+    m.fog=[key,'lair'];
+    const effect=doEffect(m,promo,pe,9),prompt=effect.next().value;
+    assert.equal(prompt.pid,pe.pid);
+    const place=prompt.options[0].place;
+    assert(place.fog&&place.name&&place.text);
+    assert.equal(place.key,key);
+    assert.deepEqual(m.fog,['lair']);
+    if(key==='swamp')assert(!m.P[pe.pid].ret.includes(9));
+    let next=effect.next(autoAns(m,prompt));
+    for(let i=0;!next.done&&i<10;i++)next=effect.next(autoAns(m,next.value));
+    assert(next.done);
+    assert.deepEqual(m.fog,['lair',key]);
+  }
   assert(m.P[pe.pid].ret.includes(9));
 }
 function photographedTracks(){
@@ -404,7 +417,7 @@ function clevernessPrompt(){
   rooms.delete(room.code);
 }
 async function intimidation(){
-  for(const will of [3,2]){
+  for(const cost of [1,2])for(const will of [3,2,1]){
     const room=create(2,false),g=room.g,[id]=g.order,p=g.P[id];
     const card={id:g.nid++,k:'zaliak'};
     g.hunt.hand=[card];
@@ -412,23 +425,76 @@ async function intimidation(){
     const paint=()=>browser.paint(view(room,g.cid));
     paint();
     assert.match(app.innerHTML,/disabled>Очікуємо підтвердження опору/);
-    room.send(id,'submit',{action:'resist4',resist:[1,2,3,4],play:[2]});
+    room.send(id,'submit',{action:'resist'+cost*2,resist:p.disc.slice(0,cost*2),play:[2]});
     paint();
-    assert.equal(p.hand.length,4);
-    if(will===3){
-      assert.equal(p.will,1);
+    assert.equal(p.hand.length,will>cost?cost*2:4);
+    assert.equal(view(room,g.cid).g.P[id].exhaustedByResistance,will<=cost);
+    if(will>cost){
+      assert.equal(p.will,will-cost);
       await click({preventDefault(){},target:{closest:()=>({dataset:{a:'hunt',v:String(card.id)}})}});
       assert(app.innerHTML.includes('data-a="hp-astro" data-v="'+id+'"'));
       room.send(g.cid,'playHunt',{id:card.id,target:id});
       assert.equal(g.hunt.hand.length,0);
     }else{
-      assert.match(app.innerHTML,/disabled>Усі вже поступилися/);
+      assert.match(app.innerHTML,/disabled>Останню волю витрачено · автоматична поступка/);
       assert.equal(g.hunt.hand.length,1);
     }
     assert.equal(p.action,'surrender');
     assert.equal(p.will,3);
     rooms.delete(room.code);
   }
+}
+function undoReconTests(){
+ const room=create(3,false),g=room.g,[a,b]=g.order,p=g.P[a];
+ const undoId=id=>view(room,id).my.undoId;
+ const reject=(pid,id)=>assert(api({a:'undoRecon',id,room:room.code,pid,tk:room.players.find(x=>x.id===pid).tk}).err);
+ p.hand=[1];p.disc=[2,3,4,5];p.hidden=[2];
+ const before=g.assim;
+ room.send(a,'submit',{action:'resist4',resist:[2,3,4,5],play:[4]});
+ const first=undoId(a);
+ assert(first);
+ browser.paint(view(room,a));assert(app.innerHTML.includes('data-a="undoRecon"'));
+ room.send(b,'submit',{play:[3]});
+ reject(b,first);reject(g.cid,first);
+ room.send(a,'swap',{play:[5]});
+ room.send(a,'undoRecon',{id:first});
+ assert.deepEqual(p.hand,[1]);assert.deepEqual(p.disc,[2,3,4,5]);assert.deepEqual(p.hidden,[2]);
+ assert.equal(p.will,3);assert.equal(p.action,null);assert(!p.actionDone&&!p.locked);
+ assert.deepEqual(g.P[b].played,[3]);assert(g.P[b].locked);
+ reject(a,first);
+ assert(api({a:'toHunt',room:room.code,pid:g.cid,tk:room.players.find(x=>x.id===g.cid).tk}).err);
+ const zeal={id:g.nid++,k:'zeal'};
+ p.surv=[zeal];
+ room.send(a,'submit',{action:'resist2',special:zeal.id,resist:[2,3,4],play:[4]});
+ assert(p.survPlayed&&g.surv.disc.includes(zeal));
+ room.send(a,'undoRecon',{id:undoId(a)});
+ assert.deepEqual(p.surv,[zeal]);assert(!p.survPlayed&&!g.surv.disc.includes(zeal));
+ assert(!g.flags.sl.some(x=>x.pid===a));
+ room.send(a,'submit',{action:'surrender',play:[2]});
+ reject(a,first);
+ room.send(a,'undoRecon',{id:undoId(a)});
+ assert.equal(g.assim,before);
+ room.send(a,'submit',{action:'resist2',resist:[2,3],play:[2]});
+ const last=undoId(a);
+ g.hunt.hand=[{id:999,k:'zaliak'}];
+ room.send(g.cid,'playHunt',{id:999,target:a});
+ reject(a,last);assert.equal(p.action,'surrender');
+ rooms.delete(room.code);
+ const r=create(2,true),game=setup(r),[id]=game.order,q=game.P[id];
+ game.r.shown=['e12','e25'];game.r.fresh=[];game.r.dna=1;
+ q.avatar='a8';q.will=1;q.hand=[1,2,3];q.disc=[4,5];
+ const start=game.assim;
+ r.send(id,'submit',{action:'resist2',resist:[4,5],play:[4]});
+ assert.equal(game.r.dna,2);
+ r.send(id,'undoRecon',{id:view(r,id).my.undoId});
+ assert.equal(game.assim,start);assert.equal(game.r.dna,1);assert.equal(q.will,1);
+ assert(!game.flags.surrender&&!game.flags.agile&&!game.flags.scary);
+ r.send(id,'submit',{play:[1]});
+ const old=view(r,id).my.undoId;
+ r.send(game.cid,'toHunt');
+ assert(!view(r,id).my.undoId);
+ assert(api({a:'undoRecon',room:r.code,pid:id,tk:r.players.find(x=>x.id===id).tk,id:old}).err);
+ rooms.delete(r.code);
 }
 async function main(){
 simultaneousSetup();
@@ -441,6 +507,7 @@ checkTrackSides();
 avatarPrompts();
 clevernessPrompt();
 await intimidation();
+undoReconTests();
 console.log('OK · 420 games, 2–7 players · base / refuge / refuge + horizons / promos / variant / horizons / draft');
 
 }

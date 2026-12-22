@@ -260,7 +260,11 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       }
       case 'lFog':{
         const source=g.fog.shift();
-        L(g,'Тумани · '+LOCD[source][0]);
+        const [name,description]=LOCD[source];
+        const text=source==='swamp'?(e.opened?'Поверніть у руку до 2 карт зі скиду.':'Поверніть у руку зіграну карту локації та до 2 карт зі скиду.'):description;
+        L(g,'Тумани · '+name);
+        yield* ask(g,id,'Тумани · '+name,[source],()=> 'Застосувати ефект',false,
+          key=>({fog:true,key,name,text}));
         yield* doEffect(g,room,e,9,source);
         g.fog.push(source);break;
       }

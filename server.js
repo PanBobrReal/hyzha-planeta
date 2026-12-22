@@ -155,6 +155,7 @@ function startGame(room) {
   L(g, `Гра почалась. Істота — ${nm(room, cid)}. Фішки Порятунку й Асиміляції стоять на комірках «${n}».`);
 }
 function resetTurn(g) {
+  g.reconUndo=new Map();
   for (const id of g.order.filter(id => g.P[id].left)) delete g.P[id];
   g.order = g.order.filter(id => g.P[id]); g.endReady = [];
   g.phase = 'recon'; g.revealed = false;
@@ -166,7 +167,7 @@ function resetTurn(g) {
   for (const pid of g.order) {
     const p = g.P[pid];
     p.hidden=(p.hidden||[]).filter(x=>p.disc.includes(x));
-    Object.assign(p, { retreat:[],ignoreTarget:false,removed:false, protected:false,disabled:null,toxin:false, mode: p.nextTwo || null, nextTwo: null, locked: false, played: [], action: null, survPlayed: false, cunning: false, mimic: false, detector: false, at: {}, extra: [], faceUp: [], actionDone: false, twoSet: false, ready: false, ret: [], lost3: false });
+    Object.assign(p, { retreat:[],ignoreTarget:false,removed:false, protected:false,disabled:null,toxin:false, mode: p.nextTwo || null, nextTwo: null, locked: false, played: [], action: null, exhaustedByResistance: false, survPlayed: false, cunning: false, mimic: false, detector: false, at: {}, extra: [], faceUp: [], actionDone: false, twoSet: false, ready: false, ret: [], lost3: false });
   }
 }
 const drawSurv = g => { const s = g.surv; if (!s.deck.length && s.disc.length) { s.deck = shuffle(s.disc); s.disc = []; } return s.deck.shift() || null; };
@@ -209,6 +210,66 @@ function owns(p,x){return p.hand.includes(x)||p.disc.includes(x)||p.played?.incl
 
 // ===== Фаза 1: Розвідка =====
 const legal = (g, hand) => hand.filter(c => !g.flags.forbidden.includes(c)); // Силове поле: карти заборонених локацій грати не можна
+// Only the owner may reopen a confirmed route. Keep the player's private
+// cards on the server and reverse only changes made by this submission.
+function rememberRecon(g,pid,act,special,surrender){
+  const p=g.P[pid];
+  if(p.actionDone||p.left)return;
+  if(surrender&&(R.avatar(g,pid,5)||p.curse)){
+    g.reconUndo.clear();return;
+  }
+  if(!g.reconUndo.size)g.undoBase={dna:g.r?.dna,agile:g.flags.agile,scary:g.flags.scary,surrender:g.flags.surrender};
+  const saved={};
+  for(const k of ['hand','disc','hidden','will','action','actionDone','exhaustedByResistance','locked','played','faceUp','mode','surv','survPlayed'])
+    saved[k]=Array.isArray(p[k])?p[k].slice():p[k];
+  g.reconUndo.set(p,{
+    id:g.nid++,saved,act,surrender,special,track:g.track.slice()
+  });
+}
+function finishRecon(g,p){
+  const record=g.reconUndo.get(p);
+  if(!record)return;
+  const remaining=g.track.slice();
+  record.returnTokens=record.track.filter(x=>{
+    const i=remaining.indexOf(x);
+    if(i<0)return true;
+    remaining.splice(i,1);return false;
+  });
+}
+function undoAvailable(g,p){
+  const r=g.reconUndo?.get(p);
+  if(!r||!r.returnTokens||g.phase!=='recon'||g.over||g.await||!p.locked||p.left)return null;
+  if(supplyWill(g)+p.will-r.saved.will<r.returnTokens.length)return null;
+  return r.id;
+}
+function undoRecon(room,pid,id){
+  const g=room.g,p=g?.P[pid];
+  if(!p||!id||undoAvailable(g,p)!==id)return 'Цю дію вже не можна скасувати.';
+  const r=g.reconUndo.get(p);
+  g.reconUndo.delete(p);
+  if(r.special){
+    g.surv.disc=g.surv.disc.filter(c=>c.id!==r.special.id);
+    g.flags.sl=g.flags.sl.filter(x=>x.pid!==pid||x.k!==r.special.k);
+  }
+  g.track.push(...r.returnTokens);
+  Object.assign(p,r.saved);
+  // Only undo once-per-round bonuses when no other choice still triggers them.
+  const others=g.order.map(i=>g.P[i]).filter(q=>q!==p);
+  if(r.surrender){
+    g.assim++;
+    if(!others.some(q=>q.action==='surrender')){
+      if(g.flags.scary&&!g.undoBase.scary){g.assim++;g.flags.scary=false}
+      g.flags.surrender=g.undoBase.surrender;
+    }
+  }
+  if(r.act.startsWith('resist')&&g.flags.agile&&!g.undoBase.agile){
+    const next=others.find(q=>q.action?.startsWith('resist')||q.exhaustedByResistance);
+    if(!next){g.r.dna=g.undoBase.dna;g.flags.agile=false}
+
+  }
+  L(g,nm(room,pid)+' скасовує дію розвідки й обирає знову.');
+  return null;
+}
 function submit(room, pid, m) {
   const g = room.g, p = g.P[pid];
   if (!p || g.phase !== 'recon' || p.locked) return 'Зараз не можна';
@@ -233,8 +294,12 @@ function submit(room, pid, m) {
   if (!Array.isArray(play) || play.length !== cnt || new Set(play).size !== cnt || !play.every(c => lg.includes(c))) return `Оберіть карт Локацій: ${cnt}${g.flags.forbidden.length ? ' (Силове поле: заборонені локації ' + g.flags.forbidden.join(' і ') + ')' : ''}`;
   let up = null; // Фіорд: додаткова карта зі скиду, яку кладуть горілиць
   if (special?.k!=='escape'&&p.mode === 'fjord' && m.up != null) { if (!disc.includes(m.up) || g.flags.forbidden.includes(m.up)) return 'Фіорд: оберіть карту зі скиду'; up = m.up; }
+  rememberRecon(g,pid,act,special,surrender);
   p.hand = hand.filter(c => !play.includes(c)); p.disc = up != null ? disc.filter(c => c !== up) : disc; p.will = will; p.played = up != null ? play.concat([up]) : play; p.faceUp = up != null ? [up] : []; p.locked = true;
-  if (surrender) p.action = 'surrender'; else if (act !== 'none') p.action = act; else if (!p.actionDone) p.action = 'none';
+  if (surrender) {
+    p.exhaustedByResistance = act === 'resist2' || act === 'resist4';
+    p.action = 'surrender';
+  } else if (act !== 'none') p.action = act; else if (!p.actionDone) p.action = 'none';
   if(special){useSurv(g,room,pid,special.id);if(special.k==='escape')p.mode='escape'}
   if(surrender&&act.startsWith('resist'))HZ.release(g,p);
   p.actionDone = true;
@@ -246,8 +311,8 @@ function submit(room, pid, m) {
       if(!R.avatar(g,pid,5)||!p.hand.length)return;
       const x=yield* R.avatarChoice(g,pid,R.location(g,pid,'Залиште одну карту у скиді',p.hand));
       p.hand.splice(p.hand.indexOf(x),1);p.disc.push(x);yield* R.draw(g,pid);
-    })());
-  }
+    })(),()=>finishRecon(g,p));
+  } else finishRecon(g,p);
   if (surrender) { moveAssim(g, 1); L(g, `${nm(room, pid)} ${act.startsWith('resist')?'втрачає останню волю під час опору й ':''}поступається — Асиміляція +1.`); }
   else if (act !== 'none') L(g, `${nm(room, pid)} чинить опір (−${act === 'resist2' ? 1 : 2} Волі).`);
   return null;
@@ -963,13 +1028,13 @@ function view(room, pid) {
     tokens: (g.tokensSet || g.phase === 'payoff' || g.phase === 'end' || g.phase === 'over') ? g.tokens : null,
     fx: { despair: g.flags.despair, noHunt: g.flags.noHunt, smoke: g.flags.smoke, shelter: g.flags.shelter, alarm: g.flags.alarm, forbidden: g.flags.forbidden, cataclysm: g.flags.cataclysm, stasis: !!g.flags.cnt.stazys, chase: !!g.flags.cnt.pereslid, mutation: !!g.flags.cnt.mutatsiia, pereshkody: !!g.flags.cnt.pereshkody, clone: !!g.flags.cnt.klon, cruelty: g.flags.cnt.zhorstokist || 0, epidemic: g.flags.epidemic, premonition: g.flags.premonition, sl: g.flags.sl }, cready: g.cready, huntLimit: g.huntLimit, log: g.log.slice(-60),
     hunt: { count: g.hunt.hand.length, deck: g.hunt.deck.length, played: g.hunt.played, via: g.hunt.via, need: g.hunt.need, top: (g.hunt.disc.length && !HUNT[g.hunt.disc[g.hunt.disc.length - 1].k].copy) ? g.hunt.disc[g.hunt.disc.length - 1].k : null },
-    P: Object.fromEntries(g.order.map(id => { const p = g.P[id]; return [id, { left: !!p.left, will: p.will, disc: (isC && g.flags.smoke) ? null : pid===id?p.disc:p.disc.filter(c=>!p.hidden?.includes(c)), hidden:pid!==id&&p.disc.some(c=>p.hidden?.includes(c)), hand: p.hand.length, surv: p.surv.length, locked: p.locked, n: p.played.length, played: show ? p.played : null, where: show ? p.played.map(c => p.at[c] || c) : null, ready: p.ready, action: p.action, two: p.mode || null, up: p.faceUp || [] }]; }))
+    P: Object.fromEntries(g.order.map(id => { const p = g.P[id]; return [id, { left: !!p.left, will: p.will, disc: (isC && g.flags.smoke) ? null : pid===id?p.disc:p.disc.filter(c=>!p.hidden?.includes(c)), hidden:pid!==id&&p.disc.some(c=>p.hidden?.includes(c)), hand: p.hand.length, surv: p.surv.length, locked: p.locked, n: p.played.length, played: show ? p.played : null, where: show ? p.played.map(c => p.at[c] || c) : null, ready: p.ready, action: p.action, exhaustedByResistance: p.exhaustedByResistance, two: p.mode || null, up: p.faceUp || [] }]; }))
   };
   if(g.hz)v.g.horizons=HZ.publicState(g);
   v.g.hunt.used=g.flags.huntPlayed;
   if(g.r){v.g.r=R.view(g,pid);v.defs.R=R.D}
   if (isC) v.my = { hand: g.hunt.hand, clog: g.clog };
-  else if (g.P[pid]) { const p = g.P[pid]; v.my = { hand: p.hand, surv: p.surv, played: p.played, mode: p.mode, survPlayed: p.survPlayed, will: p.will, actionDone: p.actionDone, faceUp: p.faceUp || [] }; }
+  else if (g.P[pid]) { const p = g.P[pid]; v.my = { undoId:undoAvailable(g,p), hand: p.hand, surv: p.surv, played: p.played, mode: p.mode, survPlayed: p.survPlayed, will: p.will, actionDone: p.actionDone, faceUp: p.faceUp || [] }; }
   if(g.phase==='setup'&&g.setupChoices){
     v.g.preparing=[...g.setupChoices.keys()].filter(id=>!g.P[id]?.left);
     v.g.await=g.setupChoices.get(pid)||{kind:'refuge',pid:v.g.preparing[0]};
@@ -1030,6 +1095,7 @@ function api(m) {
       if (!g || g.phase !== 'end' || (!ast && !isC)) err = 'Недоступно';
       else if (!g.endReady.includes(pl.id)) g.endReady.push(pl.id); break;
     case 'submit': err = !g || !ast ? 'Лише для Астронавтів' : g.await ? 'Зачекайте' : submit(room, pl.id, m); break;
+    case 'undoRecon': err=undoRecon(room,pl.id,m.id); break;
     case 'swap': err = !ast || g.phase !== 'recon' || g.await || !ast.locked ? 'Зараз не можна змінити вибір' : swapPlay(g, ast, m.play); break;
     case 'kick': { const t = room.players.find(p => p.id === m.target); if (!isHost || !t || t === pl || t.left) err = 'Недоступно'; else { leave(room, t); return { ok: 1 }; } break; }
     case 'toHunt':
@@ -1065,6 +1131,7 @@ function api(m) {
     default: err = 'Невідома дія';
   }
   if(!err&&g){
+    if(g.phase!=='recon'||['playHunt','surv','ability'].includes(m.a))g.reconUndo.clear();
     if(g.r)for(const p of Object.values(g.P))if(p.hidden)p.hidden=p.hidden.filter(x=>p.disc.includes(x));
     if(g.over){g.phase='over';room.resume=null;room.gen=null;g.await=null}
   }
@@ -1083,7 +1150,7 @@ if(require.main===module){
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/healthz') return res.end('ok');
-  if(['/artemia.jpg','/terrain.jpg','/worlds.jpg'].includes(u.pathname)){
+  if(['/artemia.jpg','/terrain.jpg','/worlds.jpg','/rescue.jpg','/assimilation.jpg'].includes(u.pathname)){
     fs.readFile(path.join(__dirname,'public',u.pathname.slice(1)),(err,data)=>{
       res.writeHead(err?404:200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400'});
       res.end(data);
