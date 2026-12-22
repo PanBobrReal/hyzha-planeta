@@ -71,15 +71,31 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       const k=yield* ask(g,g.cid,'Оберіть постійну еволюцію',options,name);
       r.shown.push(k);L(g,'Істота обрала «'+name(k)+'».');return;
     }
-    const n=r.dna+2;
-    for(let i=0;i<n;i++){
-      const lv=yield* ask(g,g.cid,'Стартові еволюції · '+(i+1)+' / '+n,[1,2],x=>'Рівень '+x);
-      r.hand.push(r.decks[lv].pop());
+    // Everyone has an independent prompt. Keep a stable sequence until its owner replies.
+    const n=r.dna+2, pending=g.setupChoices=new Map(), selected=new Map();
+    const levelPrompt=()=>({kind:'refuge',pid:g.cid,seq:g.nid++,
+      title:'Стартові еволюції · '+(r.hand.length+1)+' / '+n,
+      options:[{label:'Рівень 1'},{label:'Рівень 2'}]});
+    pending.set(g.cid,levelPrompt());
+    for(const id of g.order)pending.set(id,{kind:'refuge',pid:id,seq:g.nid++,
+      title:'Оберіть аватара',options:g.P[id].offer.map(card=>({card,label:name(card)}))});
+    while(pending.size){
+      // The first outstanding prompt also drives autopilot for departed players.
+      const reply=yield pending.values().next().value;
+      const prompt=Array.from(pending.values()).find(x=>x.seq===reply?.seq);
+      if(!prompt||!Number.isInteger(reply.i)||!prompt.options[reply.i])continue;
+      const id=prompt.pid;
+      if(id===g.cid){
+        r.hand.push(r.decks[reply.i+1].pop());
+        if(r.hand.length<n){pending.set(id,levelPrompt());continue}
+      }else selected.set(id,prompt.options[reply.i].card);
+      pending.delete(id);
     }
+    delete g.setupChoices;
     for(const id of g.order){
       const p=g.P[id];
-      p.avatar=yield* ask(g,id,'Оберіть аватара',p.offer,name);
-      L(g,g.names[id]+' · '+name(p.avatar));delete p.offer;
+      p.avatar=selected.get(id);delete p.offer;
+      L(g,g.names[id]+' · '+name(p.avatar));
     }
     // The initial two-player survivor is taken face down, without using its skill.
     if(g.order.length===1)g.P[g.order[0]].saved.push(r.people.shift());

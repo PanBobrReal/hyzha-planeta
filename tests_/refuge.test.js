@@ -34,7 +34,11 @@ function create(n,refuge=true,hz=false,promos=false,variant=false){
     assert.equal(g.r.decks[1].filter(k=>R.D[k].name==='Розум').length,1);
     assert.equal(g.r.decks[1].filter(k=>R.D[k].name==='Кмітливість').length,1);
     assert.equal(g.await.pid,g.cid);
-    assert.equal(view(r,g.order[0]).g.await.options,undefined);
+    for(const id of g.order){
+      const prompt=view(r,id).g.await;
+      assert.equal(prompt.pid,id);
+      assert.deepEqual(prompt.options.map(o=>o.card),g.P[id].offer);
+    }
     assert.equal(g.hunt.deck.concat(g.hunt.hand).filter(x=>R.D[x.k]).length,17);
     assert.equal(g.surv.deck.concat(...Object.values(g.P).map(p=>p.surv)).filter(x=>R.D[x.k]).length,17);
     assert(api({...host,pid:g.order[0],tk:r.players[1].tk,a:'answer',v:{seq:g.await.seq,i:0}}).err);
@@ -346,7 +350,31 @@ async function epidemic(){
  paint();assert.match(app.innerHTML,/class="roundSummary"/);
  rooms.delete(r.code);
 }
+function simultaneousSetup(){
+  const room=create(4),g=room.g,[a,b,c]=g.order;
+  const current=id=>view(room,id).g.await;
+  const first=current(g.cid),early=current(c),last=current(a);
+  const pick=(id,p,i)=>room.send(id,'answer',{v:{seq:p.seq,i}});
+  pick(c,early,1);
+  assert.equal(current(c).options,undefined);
+  assert(!view(room,b).g.r.avatars[c]);
+  assert.equal(current(g.cid).seq,first.seq);
+  pick(g.cid,first,1);
+  assert.equal(current(a).seq,last.seq);
+  const stale=(id,p)=>api({room:room.code,pid:id,tk:room.players.find(x=>x.id===id).tk,a:'answer',v:{seq:p.seq,i:0}});
+  assert(stale(c,early).err&&stale(a,early).err&&stale(g.cid,first).err);
+  pick(b,current(b),0);
+  while(g.await.pid===g.cid)answer(room);
+  assert.equal(g.phase,'setup');
+  assert.equal(g.r.hand.length,g.r.dna+2);
+  pick(a,last,0);
+  assert.equal(g.phase,'recon');
+  assert.equal(g.P[c].avatar,early.options[1].card);
+  assert.equal(g.setupChoices,undefined);
+  rooms.delete(room.code);
+}
 async function main(){
+simultaneousSetup();
 await epidemic();
 rules();interactions();photographedTracks();artefactLobby();
 for(let n=2;n<=7;n++)for(let mode=0;mode<7;mode++)for(let j=0;j<10;j++)play(n,mode,j===0);

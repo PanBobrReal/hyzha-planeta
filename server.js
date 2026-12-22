@@ -970,7 +970,10 @@ function view(room, pid) {
   if(g.r){v.g.r=R.view(g,pid);v.defs.R=R.D}
   if (isC) v.my = { hand: g.hunt.hand, clog: g.clog };
   else if (g.P[pid]) { const p = g.P[pid]; v.my = { hand: p.hand, surv: p.surv, played: p.played, mode: p.mode, survPlayed: p.survPlayed, will: p.will, actionDone: p.actionDone, faceUp: p.faceUp || [] }; }
-  if (g.await) { const a = g.await, mine = a.pid === pid || (a.pids && a.pids.includes(pid)); v.g.await = mine ? a : { kind: a.kind, pid: a.pid, pids: a.pids }; }
+  if(g.phase==='setup'&&g.setupChoices){
+    v.g.preparing=[...g.setupChoices.keys()].filter(id=>!g.P[id]?.left);
+    v.g.await=g.setupChoices.get(pid)||{kind:'refuge',pid:v.g.preparing[0]};
+  }else if (g.await) { const a = g.await, mine = a.pid === pid || (a.pids && a.pids.includes(pid)); v.g.await = mine ? a : { kind: a.kind, pid: a.pid, pids: a.pids }; }
   return v;
 }
 
@@ -1054,7 +1057,7 @@ function api(m) {
       break;
     }
     case 'answer': {
-      const aw = g && g.await;
+      const aw = g?.phase==='setup'&&g.setupChoices ? g.setupChoices.get(pl.id) : g?.await;
       if (!aw || !(aw.pid === pl.id || (aw.pids && aw.pids.includes(pl.id)))) { err = 'Зараз не ваша черга'; break; }
       if (['phobia', 'prymus', 'zona'].includes(aw.kind)) err = answerHunt(room, pl, m.v); else if(aw.kind==='refuge'&&(m.v?.seq!==aw.seq||!Number.isInteger(m.v.i)||!aw.options[m.v.i]))err='Застарілий вибір';else run(room, m.v);
       break;
