@@ -483,10 +483,6 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .mission .log p{padding:5px 0;border-bottom:1px solid #ffffff0c}
 @media(min-width:960px){
  .mission .act:has(>.sec:only-child .cards){gap:8px}
- .mission .act:not(.roundEnd):has(.sv):not(:has(.msg,.card.h,.survivalHand:only-child)){grid-template-columns:minmax(0,1fr) minmax(260px,30%);align-items:start}
- .mission .act:not(.roundEnd):has(.sv):not(:has(.msg,.card.h))>*{grid-column:1}
- .mission .act:not(.roundEnd):has(.sv):not(:has(.msg,.card.h))>.sec:has(.sv):not(:only-child){grid-column:2;grid-row:1/span 5}
- .mission .act:not(.roundEnd):has(.sv) .cards{grid-template-columns:1fr}
 }
 @media(max-width:960px){
  .mission{padding-inline:10px;gap:10px}.flightbar{gap:10px}.flightid{font-size:12px}.flightbar .flightphase{font-size:14px}
@@ -663,7 +659,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .mission .act [data-a=act]:disabled small{color:#91aabb}
 .mission .act .handplace{overflow-wrap:anywhere}
 .mission .act .handtiles:has(>:only-child){grid-template-columns:minmax(0,300px)}
-@media(min-width:1100px){
+@media(min-width:880px){
  .mission .act .chips.eq:has([data-a=act]){grid-template-columns:repeat(4,minmax(0,1fr))}
  .mission .act .chip[data-a=act]{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px}
 }
@@ -844,7 +840,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
  .station .relics .relic .vista{height:82px}
 }
 
-/* Refuge decisions stay above the board without moving the page. */
+/* Player decisions stay above the board without moving the page. */
 html:has(#choice[open]){overflow:hidden}
 dialog#choice{margin:auto;padding:0;width:min(var(--width),94vw);max-width:none;max-height:90vh;max-height:90dvh;color:#f1f8ff;background:#0c1824;border:1px solid #446076;border-radius:18px;box-shadow:0 24px 90px #0009;overflow:hidden}
 #choice[open]{display:flex;flex-direction:column;gap:0}
@@ -901,11 +897,19 @@ dialog#choice{margin:auto;padding:0;width:min(var(--width),94vw);max-width:none;
 .mission .act .backToMap{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid #396074;background:#102634;color:var(--aq);font-size:14px;padding:7px 12px;min-height:38px}
 .mission .act .backToMap svg{transform:rotate(-90deg)}
 .mission .act .survivalHand .cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#548794 transparent;gap:10px;padding-bottom:4px}
-.mission .survivalHand .card.rc.sv{flex:0 0 min(100%,290px);scroll-snap-align:start;gap:7px;border-top:2px solid var(--ink);background:linear-gradient(135deg,#163640,#0c1c29 70%)}
-.mission .survivalHand .card.rc.sv .vista{height:38px}
+.mission .act .survivalHand:not(:first-child){border-top:1px solid #304658;padding-top:14px}
+.mission .act .survivalHand .card.rc.sv{
+ flex:0 0 min(100%,228px);scroll-snap-align:start;height:210px;min-height:0;
+ padding:10px;gap:6px;border-top:2px solid var(--ink);background:linear-gradient(135deg,#163640,#0c1c29 70%)
+}
+.mission .survivalHand .card.rc.sv .vista{height:38px;width:calc(100% + 20px);margin:-10px -10px 0}
 .mission .survivalHand .card.rc.sv>small{display:none}
-.mission .survivalHand .card.rc.sv .ct b{font-size:15px}
-.mission .survivalHand .card.rc.sv .x{font-size:13px;line-height:1.4}
+.mission .survivalHand .card.rc.sv .ct b{font-size:15px;line-height:1.25}
+.mission .survivalHand .card.rc.sv .x{
+ flex:1 1 0;min-height:0;font-size:13px;line-height:18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#93b9c355 transparent
+}
+.mission .survivalHand .card.rc.sv button{min-height:38px;padding:6px;font-size:14px}
+.handNav[hidden]{display:none}
 .handNav{display:inline-flex;gap:5px;margin-left:auto}
 .handNav button{min-height:36px;width:36px;padding:4px}
 .handNav button:first-child svg{transform:rotate(180deg)}
@@ -986,12 +990,12 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
 .mission .board:not(.mini) .tile .whos{max-height:none;overflow:visible}
 .mission .handplace,.mission .placePick:has(.placeText),.station .relics .relic,.refcard,#choice .refcard,.card.rc{height:auto}
 .station .relics{grid-auto-rows:1fr}
-.mission .act .card.rc:is(.sv,.h){height:auto;min-height:300px;width:min(100%,290px);justify-self:start;padding:12px;gap:8px}
-.mission .act .card.rc:is(.sv,.h) .vista{width:calc(100% + 24px);margin:-12px -12px 0;height:52px;border-bottom:2px solid var(--ink)}
-.mission .act .card.rc:is(.sv,.h) .ct b{font-size:16px}
-.mission .act .card.rc:is(.sv,.h) .x{font-size:13px;line-height:1.45}
-.mission .act .card.rc:is(.sv,.h)>small{display:flex;font-size:10px}
-.mission .act .card.rc:is(.sv,.h)>small .sig{width:21px;height:21px;padding:3px}
+.mission .act .card.rc.h{height:auto;min-height:300px;width:min(100%,290px);justify-self:start;padding:12px;gap:8px}
+.mission .act .card.rc.h .vista{width:calc(100% + 24px);margin:-12px -12px 0;height:52px;border-bottom:2px solid var(--ink)}
+.mission .act .card.rc.h .ct b{font-size:16px}
+.mission .act .card.rc.h .x{font-size:13px;line-height:1.45}
+.mission .act .card.rc.h>small{display:flex;font-size:10px}
+.mission .act .card.rc.h>small .sig{width:21px;height:21px;padding:3px}
 .mission .act .sec:has(.card.h) .cards{display:flex;flex-wrap:wrap;gap:12px}
 .mission .act .sec:has(.card.h) .card{flex:0 0 min(100%,290px);min-height:var(--huntHeight,300px)}
 .mission .act .sec:has(.card.h) .card:has(.huntTargets){height:var(--huntHeight,300px)}
@@ -1031,6 +1035,17 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
  .fieldBar:has(.handLink) .fieldStatus{font-size:13px;line-height:1.35}
  .mission .act .handtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+#choice .locationHero{position:relative;isolation:isolate;align-items:flex-end;min-height:122px;background:#0c1d2a}
+#choice .locationHero .vista,#choice .locationHero:after{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:-2}
+#choice .locationHero:after{content:"";z-index:-1;background:linear-gradient(0deg,#071621 0%,#071621ca 30%,transparent 90%)}
+#choice .locationHero button{align-self:flex-start}
+#choice .locationHero h2{font-size:clamp(20px,4vw,26px)}
+#choice .locationHero small{color:#a6ffed}
+#choice .locationDecision .decisionActions{grid-template-columns:1fr;grid-auto-rows:1fr}
+#choice .locationDecision .decisionActions button{min-height:46px}
+#choice .locationDecision .decisionRow{grid-template-columns:minmax(0,1fr);gap:10px}
+#choice .locationDecision .pickGrid{margin:0}
+#choice:has(.locationHero) .choiceBody{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 </style></head><body><div id="app"></div><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1508,8 +1523,20 @@ function syncChoice(a,phase){
  if(!a){
    box.close();box.replaceChildren();delete box.dataset.seq;resume.hidden=true;return;
  }
- if(box.dataset.seq===String(a.seq))return;
- box.dataset.seq=String(a.seq);
+ const location=a.kind==='choose';
+ const key=location?JSON.stringify([S.g.turn,a,S.g.P[S.me].disc]):String(a.seq);
+ if(box.dataset.seq===key)return;
+ box.dataset.seq=key;
+ if(location){
+   box.style.setProperty('--tone','#6aebd5');
+   box.style.setProperty('--width',a.canReturn||a.alts?.some(x=>x.opts)?'650px':'480px');
+   box.innerHTML=locationDecision(a,S.g.P[S.me],true);
+ }else buildRefugeChoice(box,a,phase);
+ resume.hidden=false;
+ if(!box.open)box.showModal();
+ box.querySelector('h2').focus({preventScroll:true});
+}
+function buildRefugeChoice(box,a,phase){
  const cards=[],actions=[],places=[];
  let skip='';
  a.options.forEach((o,i)=>{
@@ -1532,9 +1559,6 @@ function syncChoice(a,phase){
    card.setAttribute('aria-pressed','false');
    card.querySelector('em').insertAdjacentHTML('beforeend',glyph('check'));
  });
- resume.hidden=false;
- if(!box.open)box.showModal();
- box.querySelector('h2').focus({preventScroll:true});
 }
 function crewPanel(g){
  const stat=(label,value)=>`<span>${label} <b>${value}</b></span>`;
@@ -1585,7 +1609,7 @@ if(isC&&g.phase==='hunt'&&!aw&&!g.tokens&&!tokenPlan(g).some(x=>x[0]===ui.mode))
 const dr=ui.d,fxx=g.fx,tk=g.tokens||(isC&&g.phase==='hunt'&&!aw?{creature:dr.c,target:fxx.forbidden.length?fxx.forbidden:dr.t,artemia:dr.a.concat(...dr.v,dr.vp==null?[]:[dr.vp])}:null);
 const plan={};let ctl='';
 if(g.phase==='over'){ctl=`<div class="msg"><h3>${g.over==='astro'?'Астронавтів врятовано! Перемога Астронавтів.':g.over==='abort'?'Гру завершено: гравець вийшов. Нову партію можна почати з лобі.':'Планета асимілювала Астронавтів. Перемога Істоти.'}</h3>${S.host===S.me?'<button class="pri" data-a="again">Нова гра (повернутись до лобі)</button>':'<span class="tag">Господар може почати нову гру.</span>'}</div>`}
-else if(aw&&mine&&(aw.kind!=='refuge'||!$('#choice')?.showModal))ctl=prompt(aw);
+else if(aw&&mine&&(!['refuge','choose'].includes(aw.kind)||!$('#choice')?.showModal))ctl=prompt(aw);
 else if(aw)ctl='';
 else if(g.phase==='end')ctl=roundSummary(g);
 if(g.phase==='end'&&!aw&&!isC)ctl+=survSec(g,my,aw);
@@ -1617,7 +1641,7 @@ $('#app').innerHTML=`<div class="wrap mission ${isC?'hunterview':''}">${missionB
 ${fieldBar(g,my,isC,aw,mine,plan,route,routeAction)}${aw?.kind==='refuge'&&mine&&ctl?'<div class="refstep">'+ctl+'</div>':''}${notice(g)}${horizonPanel(g)}${refPanel(g)}${routePanel(g)}
 <div class="mobonly bdtools"><button class="link" data-a="bmode">${isMini()?'Показати описи локацій':'Згорнути описи (компактно)'}</button></div><div class="board ${isMini()?'mini':''}">${tiles}</div>${wholg}<div id="actions" class="box act${g.phase==='end'&&!aw?' roundEnd':''}" ${aw?.kind==='refuge'?'style="display:none"':''}>${g.r?.abilities.map(n=>'<button data-a="ability" data-v="'+n+'">'+esc(S.defs.R['e'+n].name)+' · '+esc(S.defs.R['e'+n].text)+'</button>').join('')||''}${aw?.kind==='refuge'?'':ctl}</div>${crewPanel(g)}
 <details class="box" open><summary>${glyph("manual")} Журнал експедиції</summary><div class="log" id="lg">${g.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></details></div>`;
-syncChoice(aw?.kind==='refuge'&&mine&&g.phase!=='over'?aw:null,PH);
+syncChoice(['refuge','choose'].includes(aw?.kind)&&mine&&g.phase!=='over'?aw:null,PH);
 const lg=$('#lg');if(lg)lg.scrollTop=1e5}
 const adjc=(a,b)=>a&&Math.abs(((a-1)/5|0)-((b-1)/5|0))+Math.abs((a-1)%5-(b-1)%5)===1;
 function notice(g){if(g.phase==='over')return '';const f=g.fx,N=a=>a.map(id=>esc(nm(id))).join(', '),H=S.defs.HUNT,V=S.defs.SURV;let c='',l='';
@@ -1639,6 +1663,7 @@ if(g.preparing&&!mine){
 }else if(aw&&(aw.kind==='window'||aw.kind==='window2')){const wt=g.order.filter(id=>!P[id].ready),w2=aw.kind==='window2';
  if(isC&&aw.kind==='window'&&!g.cready){me=true;t='Ваш хід: карта Фази 3 або «Готово»';s='Катаклізм / Обхідний шлях. Астронавти можуть відповісти.'}
  else if(!isC&&!P[S.me].ready){me=true;t='Ваш хід: карта Виживання або «Готово»';s=w2?'Істота розставила жетони. Можна зіграти Вихор.':'Карти відкрито. Можна зіграти карти Фази 3.'}else{t=isC&&!g.cready?'Ваш хід: карта Фази 3 або «Готово»':'Астронавти вирішують, чи грати карти Виживання';s=isC&&!g.cready?'Катаклізм / Обхідний шлях. Астронавти можуть відповісти.':'Чекаємо: '+w(wt)+(g.cready?'':', Істоту')}}
+else if(aw?.kind==='choose'&&mine&&$('#choice')?.showModal){t='Ваш хід · '+esc(LN(aw.loc))}
 else if(aw&&mine){me=true;t=aw.kind==='refuge'?'Ваш хід · '+esc(aw.title):'Ваш хід: зробіть вибір нижче'}
 else if(aw){t='Чекаємо на вибір гравця';s=esc(nm(aw.pid))}
 else if(g.phase==='recon'){const wt=g.order.filter(id=>!P[id].locked);
@@ -1741,7 +1766,7 @@ plan.count=cnt;plan.resMissing=u.res.length<k;
 const ready=(u.special!=='escape'||cnt===3)&&u.play.length===cnt&&cnt>0&&(!k||u.res.length===k);
 if(dsc2.length)h+=`<div class="sec"><h3>Фіорд: додатково зіграти горілиць карту зі скиду (необов'язково)</h3>${chips(dsc2.slice().sort((a,b)=>a-b),u.up!=null?[u.up]:[],'upsel')}</div>`;
 plan.ready=ready;return h}
-function locationDecision(a,player){
+function locationDecision(a,player,modal=false){
  const [name,description]=S.defs.LOC[a.loc];
  const button=(value,label,icon,style)=>`<button class="${style}" data-a="ans" data-j="${esc(JSON.stringify(value))}">${icon?glyph(icon):''}${esc(label)}</button>`;
  const extra=Object.entries(a.more||{}).map(([t,label])=>
@@ -1757,15 +1782,21 @@ function locationDecision(a,player){
    }else drones+=button({t:'surv',id:x.id},x.k==='drone'?'Дрон · взяти відкриту локацію':'Дрон · скопіювати «Планетохід»','med','specialAction');
  }
  const num=S.g.ids[a.loc]==='sealed'?'?':String(printed(a.loc)).padStart(2,'0');
+ const actions=`<div class="decisionActions">
+       ${a.canEffect?button({t:'effect'},'Активувати ефект','land','pri'):''}
+       ${extra}${drones}${button({t:'skip'},'Пропустити',null,'skipAction')}
+     </div>`;
+ const info=`<p>${esc(description)}</p>${a.canEffect?'':'<strong>Ефект зараз недоступний</strong>'}`;
+ if(modal)return `<header class="locationHero">${landscape(S.g.ids[a.loc])}
+   <div><small>Фаза 3 · Оберіть дію</small><h2 id="choiceTitle" tabindex="-1" autofocus>${num} · ${esc(name)}</h2></div>
+   <button data-a="viewBoard">До поля</button></header>
+   <div class="choiceBody"><section class="locationDecision"><div class="decisionInfo">${info}</div>
+   ${actions}${rows.join('')}</section></div><div class="choiceError" role="alert" hidden></div>`;
  return `<section class="locationDecision" aria-label="Вибір дії на локації">
    <div class="decisionTop">
      <div class="decisionScene">${landscape(S.g.ids[a.loc])}<span>${num}</span></div>
-     <div class="decisionInfo"><small>Фаза 3 · Оберіть одну дію</small><h3>${esc(name)}</h3>
-       <p>${esc(description)}</p>${a.canEffect?'':'<strong>Ефект зараз недоступний</strong>'}</div>
-     <div class="decisionActions">
-       ${a.canEffect?button({t:'effect'},'Активувати ефект','land','pri'):''}
-       ${extra}${drones}${button({t:'skip'},'Пропустити',null,'skipAction')}
-     </div>
+     <div class="decisionInfo"><small>Фаза 3 · Оберіть одну дію</small><h3>${esc(name)}</h3>${info}</div>
+     ${actions}
    </div>${rows.join('')}
  </section>`;
 }
@@ -1949,6 +1980,8 @@ function alignCards(){
   }
   return;
  }
+ const hand=$('.survivalHand .cards'),nav=$('.survivalHand .handNav');
+ if(nav?.style&&hand)nav.hidden=hand.scrollWidth<=hand.clientWidth;
  const area=$('.mission .act .sec:has(.card.h)');
  if(!area?.style)return;
  const property='--huntHeight';
