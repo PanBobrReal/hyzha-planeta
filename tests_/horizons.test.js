@@ -131,11 +131,18 @@ for(let i=0;i<100;i++){
 }
 {
  const {g,room,p,start,place,finish,surv,choose}=table();
- start();place(2);finish();surv('rally');choose();endTurn(room);assert(p.hand.includes(2));assert.equal(g.turn,2);
+ start();place(2);finish();surv('rally');assert.equal(g.await.context.place.slot,2);choose();endTurn(room);assert(p.hand.includes(2));assert.equal(g.turn,2);
 }
 {
  const {g,room,id,p,surv,choose}=table();
- g.phase='end';surv('stash');choose();choose();
+ g.phase='end';
+ const cards=g.surv.deck.slice(0,2);
+ surv('stash');
+ for(const card of cards){
+   assert.equal(view(room,id).g.await.context.survival,card.k);
+   assert.equal(view(room,g.cid).g.await.context,undefined);
+   choose();
+ }
  assert.equal(view(room,id).g.horizons.stashes[1],1);assert.equal(g.stashes[2].length,1);
  run(HZ.pickup(g,{pid:id,loc:1}));assert.equal(p.surv.length,1);assert(!g.stashes[1].length);
 }
@@ -164,7 +171,7 @@ for(let i=0;i<100;i++){
  const {p,surv}=table();p.hand=[5];p.disc=[1,2,3,4];surv('drugy');assert.equal(p.hand.length,5);
 }
 {
- const {g,p,surv,choose}=table();g.phase='end';g.surv.disc=[{id:999,k:'jam'}];surv('equipment');choose();assert.equal(p.surv[0].k,'jam');
+ const {g,p,surv,choose}=table();g.phase='end';g.surv.disc=[{id:999,k:'jam'}];surv('equipment');assert.deepEqual(g.await.context,{survival:'jam',discard:true});choose();assert.equal(p.surv[0].k,'jam');
 }
 {
  const {p,g,add,start,place,choose}=table();p.hand=[1,2,3,5];p.disc=[4];const id=add('regen',p.surv);

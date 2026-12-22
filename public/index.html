@@ -808,6 +808,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .mission .act .decisionInfo h3{margin:5px 0 7px;font:600 clamp(18px,2.1cqi,24px)/1.3 'Unbounded','Segoe UI',sans-serif;overflow-wrap:anywhere}
 .decisionInfo p{margin:0;color:#d0dfeb;font-size:15px;line-height:1.5}
 .decisionInfo strong{display:block;color:#ffbb98;margin-top:6px;font-size:13px}
+.mission .alternativeText{display:block;margin-top:5px;font-size:13px;line-height:1.4;font-weight:400;text-align:left;color:#d4e4ee}
 .decisionActions{display:grid;gap:8px;min-width:0}
 .decisionActions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;width:100%;white-space:normal;overflow-wrap:anywhere;font-weight:600;line-height:1.3;border-radius:9px}
 .decisionActions button .sig,.decisionRow h4 .sig{flex:none;width:19px;height:19px}
@@ -847,7 +848,8 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 }
 .refcard,.card.rc{overflow-wrap:anywhere}
 .card.rc:has(>.vista){min-height:14rem}
-.card.rc:has(>.huntTargets)>.x{display:none}
+.copyPreview{display:block;margin-top:8px;border-top:1px solid #ffffff30;padding-top:7px}
+.copyPreview b{display:block;color:#ffbc9b;font-size:13px}
 .card.rc>.huntTargets{min-height:0;flex:1;grid-template-rows:auto minmax(0,1fr) auto}
 .huntChoices{display:grid;gap:6px;align-content:start;overflow-y:auto;scrollbar-width:thin}
 @media(max-width:700px){
@@ -1019,7 +1021,7 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
 .mission .act .card.rc.h>small .sig{width:21px;height:21px;padding:3px}
 .mission .act .sec:has(.card.h) .cards{display:flex;flex-wrap:wrap;gap:12px}
 .mission .act .sec:has(.card.h) .card{flex:0 0 min(100%,290px);min-height:var(--huntHeight,300px)}
-.mission .act .sec:has(.card.h) .card:has(.huntTargets){height:var(--huntHeight,300px)}
+.mission .act .sec:has(.card.h) .card:has(.huntTargets){height:auto}
 .mission .act .survivalHand .cards{align-items:stretch;scrollbar-width:none}
 .mission .survivalHand .cards::-webkit-scrollbar{display:none}
 .mission .act .handtiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
@@ -1104,19 +1106,20 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
  #choice .evoMenu+div+footer .confirmChoice{width:100%}
 }
 #choice .huntHint{margin:0 0 14px;color:#d7e6f5;line-height:1.45;text-wrap:pretty;font-size:15px}
-#choice .huntRow{grid-template-columns:repeat(auto-fill,minmax(min(100%,208px),1fr))}
-#choice .huntPick{--ink:#ffac90;padding:12px;gap:9px}
-#choice .huntPick .vista{margin:-12px -12px 2px;width:auto;height:60px;flex:none;border-bottom:1px solid var(--ink)}
-#choice .huntPick small{justify-content:space-between;letter-spacing:.04em}
-#choice .huntPick em{border-top:1px solid #ffffff24;padding-top:9px}
-#choice .huntPick[aria-pressed=true] em:before{content:'Обрано'}
-#choice .huntPick[aria-pressed=false] em:before{content:'Обрати'}
+#choice .deckRow{grid-template-columns:repeat(auto-fill,minmax(min(100%,208px),1fr))}
+#choice .deckPick{--ink:#ffac90;padding:12px;gap:9px}
+#choice .deckPick.s{--ink:#83efda}
+#choice .deckPick .vista{margin:-12px -12px 2px;width:auto;height:60px;flex:none;border-bottom:1px solid var(--ink)}
+#choice .deckPick small{justify-content:space-between;letter-spacing:.04em}
+#choice .deckPick em{border-top:1px solid #ffffff24;padding-top:9px}
+#choice .deckPick[aria-pressed=true] em:before{content:'Обрано'}
+#choice .deckPick[aria-pressed=false] em:before{content:'Обрати'}
 @media(max-width:740px){
- #choice .huntRow{grid-template-columns:1fr;grid-auto-rows:auto}
- #choice .huntPick{padding:10px;gap:4px}
- #choice .huntPick .vista{display:none}
- #choice .huntPick em{position:absolute;top:9px;right:10px;border:0;padding:0}
- #choice .huntPick small{justify-content:flex-start;padding-right:78px;flex-wrap:wrap}
+ #choice .deckRow{grid-template-columns:1fr;grid-auto-rows:auto}
+ #choice .deckPick{padding:10px;gap:4px}
+ #choice .deckPick .vista{display:none}
+ #choice .deckPick em{position:absolute;top:9px;right:10px;border:0;padding:0}
+ #choice .deckPick small{justify-content:flex-start;padding-right:78px;flex-wrap:wrap}
 }
  .powerPanel{--accent:#dfb4ff;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;padding:14px 16px;border:1px solid #70577f;border-radius:13px;background:linear-gradient(110deg,#302640,#151f30 76%);color:var(--accent)}
 .powerPanel>.sig{height:40px;width:40px;padding:8px;border:1px solid #ffffff35;border-radius:12px;background:#090f1e66}
@@ -1495,10 +1498,10 @@ function placeButton(place,attrs,selected){
  const name=sealed?'Під «'+LN(n-5)+'»':place.name??LN(n);
  const desc=sealed?'Закрита локація':place.text??S.defs.LOC[n][1];
  const caption=place.caption||'';
- return `<button type="button" class="placePick" ${attrs} ${selected==null?'':'aria-pressed="'+selected+'"'} title="${esc(desc)}">
+ return `<button type="button" class="placePick" ${attrs} ${selected==null?'':'aria-pressed="'+selected+'"'}>
  ${landscape(key)}<span class="placeNo">${number}</span>${selected?glyph('check'):''}
  <span class="placeTitle">${caption?'<small>'+esc(caption)+'</small>':''}${esc(name)}</span>
- ${place.text?'<span class="placeText">'+esc(desc)+'</span>':''}</button>`;
+ <span class="placeText">${esc(desc)}</span></button>`;
 }
 function pickGrid(items){
  return '<div class="pickGrid" style="--places:'+Math.min(5,items.length)+'">'+items.join('')+'</div>';
@@ -1513,7 +1516,7 @@ function placePrompt(title,description,options,discard=false){
  return '<section class="placePrompt'+(discard?' discardPrompt':'')+'"><div class="placeIntro">'+
  glyph(discard?'block':'land')+'<div><b>'+esc(title)+'</b>'+(description?'<p>'+esc(description)+'</p>':'')+'</div></div>'+options+'</section>';
 }
-function cards(arr,def,act,cls,lbl,can){return `<div class="cards">${arr.map(c=>{const d=S.defs[def][c.k],ok=act&&(!can||can(d,c)),sym=(d.sym?.includes('T')?glyph('target')+' ':'')+(d.sym?.includes('A')?glyph('artemia')+' ':''),ph=d.copy?'Фаза копії':'Фаза '+d.phase,top=d.copy&&S.g?`<div class="tag">Зараз скопіювала б: <b>${S.g.hunt.top?S.defs.HUNT[S.g.hunt.top].name:'— (відбій порожній)'}</b></div>`:'';return `<div class="card ${cls} rc ${def==='HUNT'?'h':'s'}">${act?landscape(def==='HUNT'?'hunter':'explorer'):''}<small>${crest(def==='HUNT'?'h':'s')}${c.intuition?'Інтуїція · ':d.hz?'За обріями · ':d.refuge?'Притулок · ':''}${def==='HUNT'?'Полювання':'Виживання'}</small><div class="ct"><b>${sym}${d.name}</b><span class="tag">${ph}</span></div><div class="x">${d.text}${top}</div>${act==='hunt'?huntButton(S.g,c):act?`<button data-a="${act}" data-v="${c.id}" ${ok?'':'disabled'}>${d.late?'За умовою карти':lbl}</button>`:''}</div>`}).join('')}</div>`}
+function cards(arr,def,act,cls,lbl,can){return `<div class="cards">${arr.map(c=>{const d=S.defs[def][c.k],ok=act&&(!can||can(d,c)),sym=(d.sym?.includes('T')?glyph('target')+' ':'')+(d.sym?.includes('A')?glyph('artemia')+' ':''),ph=d.copy?'Фаза копії':'Фаза '+d.phase,top=copyPreview(d);return `<div class="card ${cls} rc ${def==='HUNT'?'h':'s'}">${act?landscape(def==='HUNT'?'hunter':'explorer'):''}<small>${crest(def==='HUNT'?'h':'s')}${c.intuition?'Інтуїція · ':d.hz?'За обріями · ':d.refuge?'Притулок · ':''}${def==='HUNT'?'Полювання':'Виживання'}</small><div class="ct"><b>${sym}${d.name}</b><span class="tag">${ph}</span></div><div class="x">${d.text}${top}</div>${act==='hunt'?huntButton(S.g,c):act?`<button data-a="${act}" data-v="${c.id}" ${ok?'':'disabled'}>${d.late?'За умовою карти':lbl}</button>`:''}</div>`}).join('')}</div>`}
 function trackBar(g){let h='';for(let i=0;i<g.len;i++){let c='seg',l='';
 if(i<6){c+=' L';l=7-i}else if(g.artemiaSpaces.includes(i)){c+=' A';l=glyph('artemia')}else if(i<g.star)c+=' L';else if(i===g.star){c+=' S';l=glyph('win')}else if(i<25)c+=' R';else{c+=' R';l=i-23}
 h+=`<div class="${c}" style="grid-column:${i+1}/span 2;grid-row:${i%2+1}">${l}${(g.track||[]).includes(i)?'<i class="wt" title="Фішка Волі на треку"></i>':''}${i===g.rescue?'<i class="tkn rt"></i>':''}${i===g.assim?'<i class="tkn at"></i>':''}</div>`}
@@ -1735,10 +1738,10 @@ function pendingChoice(){
  if(!$('#choice')?.showModal||!ui.pend)return null;
  const {type,id}=ui.pend;
  if(['shoste','zhertva','manevr','vykhor'].includes(type))
-   return {kind:'pending',type,id,html:pendUI(S.g,S.my,S.g.P[S.me])};
+   return {kind:'pending',type,id,context:{survival:type},html:pendUI(S.g,S.my,S.g.P[S.me])};
  if(['h-astro','h-astroR'].includes(type)){
    const card=S.my.hand.find(c=>c.id===id);
-   if(card&&!huntReason(S.g,card))return {kind:'pending',type,id,html:huntButton(S.g,card,true)};
+   if(card&&!huntReason(S.g,card))return {kind:'pending',type,id,context:{hunt:hEff(S.g,card)},html:huntButton(S.g,card,true)};
  }
  return null;
 }
@@ -1784,6 +1787,7 @@ function syncChoice(a,phase){
    box.innerHTML=locationDecision(a,S.g.P[S.me],true);
  }else if(a.kind==='refuge')buildRefugeChoice(box,a,phase);
  else buildPromptChoice(box,content,phase);
+ if(a.context)box.querySelector('.choiceBody').insertAdjacentHTML('afterbegin',cardInfo(a.context));
  const avatarKey=a.avatarKey||(a.kind==='choose'&&a.more?.copy?S.g.r?.avatars[S.me]:null);
  if(avatarKey)box.querySelector('.choiceBody').insertAdjacentHTML('afterbegin',avatarInfo(avatarKey));
  resume.hidden=false;
@@ -1839,18 +1843,43 @@ function abilityPanel(n){
    <p>${esc(d.text)}</p></div>
    <button data-a="ability" data-v="${n}" aria-label="Застосувати — ${esc(d.name)}">Застосувати</button></section>`;
 }
+function cardInfo(context){
+ if(!context)return '';
+ const {place,survival,hunt,ref,discard}=context;
+ let d,icon,meta;
+ if(place){
+   const n=place.slot;
+   if(n!=null&&S.g.ids[n]==='sealed')return '';
+   const loc=S.defs.LOC[n];
+   d={name:place.name??loc?.[0],text:place.text??loc?.[1]};
+   icon='l';meta='Локація '+(place.number??printed(n));
+ }else{
+   d=survival?S.defs.SURV[survival]:hunt?S.defs.HUNT[hunt]:S.defs.R?.[ref];
+   icon=survival?'s':hunt?'h':ref;
+   meta=discard?'Верхня карта скиду':survival?'Виживання':hunt?'Полювання':'Еволюція';
+   if(d?.phase)meta+=' · Фаза '+d.phase;
+ }
+ if(!d?.text)return '';
+ return `<aside class="powerPanel avatarInfo cardInfo">${crest(icon)}<div><strong>${esc(meta)} · ${esc(d.name)}</strong><p>${esc(d.text)}</p></div></aside>`;
+}
+function copyPreview(d){
+ const top=d.copy&&S.g?.hunt?.top&&S.defs.HUNT[S.g.hunt.top];
+ if(!d.copy||!S.g)return '';
+ return top?`<span class="copyPreview"><b>Копія · ${esc(top.name)} · Фаза ${esc(top.phase)}</b> ${esc(top.text)}</span>`:'<span class="copyPreview">Немає карти для копіювання</span>';
+}
 function avatarInfo(key){
  const d=S.defs.R?.[key];
  if(!d)return '';
  return `<aside class="powerPanel avatarInfo">${crest('a')}<div><strong>Сила аватара · ${esc(d.name)}</strong>
    <p>${esc(d.text)}</p></div></aside>`;
 }
-function huntPick(key,answer){
- const d=S.defs.HUNT[key];
+function deckPick(option,answer){
+ const survival=!!option.survival;
+ const d=survival?S.defs.SURV[option.survival]:S.defs.HUNT[option.hunt];
  const symbol=(d.sym?.includes('T')?glyph('target')+' ':'')+(d.sym?.includes('A')?glyph('artemia')+' ':'');
- return `<button class="refcard h huntPick" data-name="${esc(d.name)}" data-a="refpick" data-v="${answer}">
-   ${landscape('hunter')}<small>Полювання <strong>${d.copy?'Фаза копії':'Фаза '+esc(d.phase)}</strong></small>
-   <b>${symbol}${esc(d.name)}</b><span>${esc(d.text)}</span><em></em></button>`;
+ return `<button class="refcard ${survival?'s':'h'} deckPick" data-name="${esc(d.name)}" data-a="refpick" data-v="${answer}">
+   ${landscape(survival?'explorer':'hunter')}<small>${survival?'Виживання':'Полювання'} <strong>${d.copy?'Фаза копії':'Фаза '+esc(d.phase)}</strong></small>
+   <b>${symbol}${esc(d.name)}</b><span>${esc(d.text)}${copyPreview(d)}</span><em></em></button>`;
 }
 function tornadoChoice(box,a,phase){
  const from=a.options[0].place.fromSlots;
@@ -1891,11 +1920,12 @@ function fogReveal(box,a,phase){
 function buildRefugeChoice(box,a,phase){
  if(a.options[0]?.place?.fog)return fogReveal(box,a,phase);
  if(a.options[0]?.place?.tokenSlots||a.options[0]?.place?.fromSlots)return tornadoChoice(box,a,phase);
- const hunting=a.options.some(o=>o.hunt);
+ const deckChoice=a.options.some(o=>o.hunt||o.survival);
+ const survival=a.options.some(o=>o.survival);
  const ability=a.options[0]?.ability;
  const hint=ability===8?'Оберіть карту полювання для обміну. Вона піде під низ колоди, а ви отримаєте нову. Ефект обраної карти не спрацює.':
    ability===7?'Скиньте карту полювання із символом цілі. Потім оберіть астронавта, який має скинути одну карту локації.':'';
- const confirmLabel=ability===8?'Обміняти карту':ability===7?'Скинути карту':'Підтвердити';
+ const confirmLabel=survival?(a.avatarKey==='a14'?'Залишити карту':'Скинути карту'):ability===8?'Обміняти карту':ability===7?'Скинути карту':'Підтвердити';
  if(S.g.phase==='evolution'&&a.options[0]?.label==='Завершити фазу')return evolutionMenu(box,a);
  const cards=[],actions=[],places=[];
  let skip='';
@@ -1904,17 +1934,17 @@ function buildRefugeChoice(box,a,phase){
    const [name,bonus]=o.label.split(' · ');
    const label=path?`<b>${esc(name)}</b><small>${esc(bonus)}</small>`:esc(o.label);
    const direct=`<button class="${path?'evoPath':''}" data-a="ans" data-j='${JSON.stringify({seq:a.seq,i})}'>${label}</button>`;
-   if(o.hunt)cards.push(huntPick(o.hunt,a.seq+'-'+i));
+   if(o.hunt||o.survival)cards.push(deckPick(o,a.seq+'-'+i));
    else if(o.card)cards.push(refCard(o.card,o.label===S.defs.R[o.card].name?'Обрати':o.label,a.seq+'-'+i));
    else if(o.place)places.push(placeAnswer(o.place,{seq:a.seq,i}));
    else if(o.label==='Пропустити')skip=direct;
    else actions.push(direct);
  });
- const kind=a.avatarKey?'a':hunting?'h':a.options.find(o=>o.card)?.card[0]||(places.length?'l':S.me===S.g.cid?'e':'a');
+ const kind=a.avatarKey?'a':deckChoice?'h':a.options.find(o=>o.card)?.card[0]||(places.length?'l':S.me===S.g.cid?'e':'a');
  box.style.setProperty('--tone',({h:'#ffac90',e:'#e5adff',a:'#97caff',v:'#ffca88'})[kind]||'#6aebd5');
- box.style.setProperty('--width',(hunting?Math.min(1040,cards.length*284+38):places.length?950:cards.length?Math.min(1040,Math.max(530,cards.length*270)):560)+'px');
+ box.style.setProperty('--width',(deckChoice?Math.min(1040,cards.length*284+38):places.length?950:cards.length?Math.min(1040,Math.max(530,cards.length*270)):560)+'px');
  box.innerHTML='<header>'+crest(kind)+'<div><small>'+esc(phase)+' · Ваш хід</small><h2 id="choiceTitle" tabindex="-1" autofocus>'+esc(a.title)+'</h2></div><button data-a="viewBoard" title="Згорнути вибір">До поля</button></header>'+
-   '<div class="choiceBody">'+(hint?'<p class="huntHint">'+esc(hint)+'</p>':'')+(cards.length?'<div class="refrow'+(hunting?' huntRow':'')+'">'+cards.join('')+'</div>':'')+
+   '<div class="choiceBody">'+(hint?'<p class="huntHint">'+esc(hint)+'</p>':'')+(cards.length?'<div class="refrow'+(deckChoice?' deckRow':'')+'">'+cards.join('')+'</div>':'')+
    (places.length?pickGrid(places):'')+(actions.length?'<div class="choiceBar">'+actions.join('')+'</div>':'')+'</div>'+
    '<div class="choiceError" role="alert" hidden></div>'+
    (skip||cards.length?'<footer>'+(cards.length?'<span aria-live="polite">Виберіть картку</span>':'')+skip+
@@ -2194,9 +2224,13 @@ function locationDecision(a,player,modal=false){
  let drones='';
  for(const x of a.alts||[]){
    if(x.opts){
-     const label=x.k==='regen'?'Регенерація · скопіювати ефект зі скиду':'Брама · скопіювати ефект сусідньої локації';
+     const card=S.defs.SURV[x.k];
+     const label='<span>'+esc(card.name)+'<small class="alternativeText">'+esc(card.text)+'</small></span>';
      rows.push(choices('med',label,pickGrid(x.opts.map(n=>placeAnswer({slot:n},{t:'surv',id:x.id,loc:n})))));
-   }else drones+=button({t:'surv',id:x.id},x.k==='drone'?'Дрон · взяти відкриту локацію':'Дрон · скопіювати «Планетохід»','med','specialAction');
+   }else{
+     const card=S.defs.SURV[x.k];
+     drones+=`<button class="specialAction" data-a="ans" data-j="${esc(JSON.stringify({t:'surv',id:x.id}))}">${glyph('med')}<span>${esc(card.name)}<small class="alternativeText">${esc(card.text)}</small></span></button>`;
+   }
  }
  const num=S.g.ids[a.loc]==='sealed'?'?':String(printed(a.loc)).padStart(2,'0');
  const actions=`<div class="decisionActions">
@@ -2218,6 +2252,7 @@ function locationDecision(a,player,modal=false){
  </section>`;
 }
 function prompt(a){const p=S.g.P[S.me],K=a.kind,B=(x,t,pri)=>`<button ${pri?'class="pri" ':''}data-a="ans" data-j='${JSON.stringify(x)}'>${t}</button>`;let h='<div class="msg">';
+if(K==='refuge'&&a.options.some(o=>o.survival))return '<div class="refrow deckRow">'+a.options.map((o,i)=>o.survival?deckPick(o,a.seq+'-'+i):B({seq:a.seq,i},esc(o.label))).join('')+'</div>';
 if(K==='refuge'&&a.options.some(o=>o.place)){
  const items=a.options.map((o,i)=>o.place?placeAnswer(o.place,{seq:a.seq,i}):B({seq:a.seq,i},esc(o.label)));
  return placePrompt(a.title,'',pickGrid(items));

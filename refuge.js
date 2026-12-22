@@ -29,7 +29,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     if(!values.length||g.over||g.P[pid]?.left)return optional?null:values[0];
     const options=values.map(x=>{
       const item=label(x);
-      if(typeof item==='object'&&item?.hunt)return item;
+      if(item?.hunt||item?.survival)return item;
       return {label:item,card:Object.hasOwn(D,x)?x:null,...(preview?{place:preview(x)}:{})};
     });
     if(optional)options.push({label:'Пропустити'});
@@ -38,6 +38,14 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       const a=yield {kind:'refuge',pid,title,options,seq};
       if(a?.seq===seq && Number.isInteger(a.i)&&a.i>=0&&a.i<options.length)return values[a.i]??null;
     }
+  }
+  // The prompt (including its preview) is scoped to the answering player by view().
+  function* withCard(step,context){
+    let result=step.next();
+    while(!result.done){
+      result=step.next(yield {...result.value,context});
+    }
+    return result.value;
   }
   // Attach context only to prompts caused by the current avatar.
   function* avatarChoice(g,id,step){
@@ -49,6 +57,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     }
     return result.value;
   }
+  const survivalOption=x=>({survival:x.k,label:SURV[x.k].name+' · '+SURV[x.k].text});
   const huntOption=x=>({hunt:x.k,label:HUNT[x.k].name+' · '+HUNT[x.k].text});
   const yes=function*(g,id,title){return yield* ask(g,id,title,[true],()=> 'Так',true)};
   const location=(g,id,t,opts,optional=false)=>ask(g,id,t,opts,x=>g.ids[x]==='sealed'?'Під «'+g.locs[x-5][0]+'»':(g.maze?.numbers[x]??x)+' · '+g.locs[x][0],optional,x=>({slot:x}));
@@ -137,7 +146,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     const cards=[drawSurv(g)];
     if(avatar(g,id,14))cards.push(drawSurv(g));
     const opts=cards.filter(Boolean);
-    const c=opts.length>1?yield* avatarChoice(g,id,ask(g,id,'Залиште одну карту',opts,x=>SURV[x.k].name+' · '+SURV[x.k].text)):opts[0];
+    const c=opts.length>1?yield* avatarChoice(g,id,ask(g,id,'Залиште одну карту',opts,survivalOption)):opts[0];
     if(c)g.P[id].surv.push(c);
     g.surv.disc.push(...opts.filter(x=>x!==c));
   }
@@ -341,7 +350,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       if(k===choices[0])return;
       if(typeof k==='number'){dna(g,-1);yield* learn(g,k)}
       else {
-        const useFree=free&&(price(g,k)>r.dna||(yield* yes(g,c,'Гнучкість · продемонструвати безплатно?')));
+        const useFree=free&&(price(g,k)>r.dna||(yield* withCard(yes(g,c,'Гнучкість · продемонструвати безплатно?'),{ref:k})));
         yield* show(room,k,useFree?0:price(g,k));if(useFree)free=false;
       }
     }
@@ -411,7 +420,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     }
     if(n===9){yield* advance(g,c);g.huntLimit++}
     if(n===13||n===7||n===15){
-      const id=yield* player(g,c,name('e'+n),crew(g).filter(i=>g.P[i].hand.length));
+      const id=yield* withCard(player(g,c,name('e'+n),crew(g).filter(i=>g.P[i].hand.length)),{ref:'e'+n});
       if(!id)return;
       if(n===13){
         const x=yield* location(g,id,'Покажіть Істоті карту',g.P[id].hand);
@@ -458,7 +467,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       const p=g.P[id];
       if(!p.played.length||p.left)continue;
       if(p.surv.length&&(avatar(g,id,0)||(avatar(g,id,4)&&p.hand.some(x=>!g.flags.forbidden.includes(x))))){
-        const cost=yield* avatarChoice(g,id,ask(g,id,'Оберіть карту виживання для скидання',p.surv,x=>SURV[x.k].name,true));
+        const cost=yield* avatarChoice(g,id,ask(g,id,'Оберіть карту виживання для скидання',p.surv,survivalOption,true));
         if(cost){
           remove(p.surv,cost);g.surv.disc.push(cost);
           if(avatar(g,id,4)){
@@ -549,5 +558,5 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       }
     }
   }
-  return {ask,avatarChoice,huntOption,player,yes,rover,D,init,setup,view,active,avatar,actions,effect,evolution,hunt,survival,abilities,ability,surrender,beforeTokens,reveal,classify,artemia,capture,finish,dna,damage,location,draw};
+  return {ask,withCard,avatarChoice,huntOption,player,yes,rover,D,init,setup,view,active,avatar,actions,effect,evolution,hunt,survival,abilities,ability,surrender,beforeTokens,reveal,classify,artemia,capture,finish,dna,damage,location,draw};
 };

@@ -317,6 +317,16 @@ async function locationPrompts(){
  browser.paint(v);
  const show=a=>browser.prompt(a);
  const zone=show({kind:'zona'});
+ for(const key of Object.keys(v.defs.SURV)){
+   assert(browser.cardInfo({survival:key}).includes(v.defs.SURV[key].text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')));
+ }
+ for(const kind of ['dsurv','shelter']){
+   const choice=show({kind,cards:[{id:1,k:'hybnyi'}]});
+   assert(choice.includes(v.defs.SURV.hybnyi.text));
+ }
+ v.g.hunt.top='fobia';
+ assert(browser.copyPreview(v.defs.HUNT.spohad).includes(v.defs.HUNT.fobia.text));
+ v.g.hunt.top=null;
  assert.equal((zone.match(/class="placePick"/g)||[]).length,4);
  for(const n of v.my.hand){
    assert(zone.includes('data-a="ans-dl" data-v="'+n+'"'));
@@ -324,14 +334,18 @@ async function locationPrompts(){
  }
  assert.match(show({kind:'nexus',opts:[2]}),/data-j="{&quot;loc&quot;:2}"/);
  assert.match(show({kind:'lair',copyLocs:[4]}),/class="placePick"/);
+ const supply=R.location(g,id,'Взяти з запасу',[6,7,8,9,10],true).next().value;
+ const supplyHTML=show(supply);
+ for(const n of [6,7,8,9,10])assert(supplyHTML.includes('<span class="placeText">'+v.defs.LOC[n][1]+'</span>'));
  const opts=R.location(g,id,'Виберіть',[4,3],true).next().value;
  assert.equal(opts.options[0].place.slot,4);
  assert.match(show(opts),/Пропустити/);
  g.await=opts;assert.equal(view(room,g.cid).g.await.options,undefined);g.await=null;
  const sealed=structuredClone(v);sealed.g.ids[6]='sealed';
  browser.paint(sealed);
+ assert.equal(browser.cardInfo({place:{slot:6}}),'');
  const hidden=show({...opts,options:[{place:{slot:6}}]});
- assert.match(hidden,/Під «Лігво»/);assert(!hidden.includes('Болото'));
+ assert.match(hidden,/Під «Лігво»/);assert(!hidden.includes('Болото'));assert(!hidden.includes(v.defs.LOC[6][1]));
  browser.paint(v);
  await click({preventDefault(){},target:{closest:()=>({dataset:{a:'keep',v:'3'}})}});
  assert.match(show({kind:'krik'}),/data-v="3" aria-pressed="true"/);
@@ -393,6 +407,12 @@ for(const avatar of ['a0','a4']){
   p.avatar=avatar;p.played=[p.hand.pop()];p.surv=[{id:501,k:'s12'}];
   const reveal=R.reveal(room),choice=reveal.next().value;
   assert.equal(choice.avatarKey,avatar);
+  assert.equal(choice.options[0].survival,'s12');
+  const v=view(room,id);
+  browser.paint(v);
+  const html=browser.prompt(choice);
+  assert(html.includes(v.defs.SURV.s12.text));
+  assert(html.includes('data-v="'+choice.seq+'-0"'));
   assert.equal(choice.options[1].label,'Пропустити');
   const next=reveal.next({seq:choice.seq,i:0}).value;
   assert.equal(next.avatarKey,avatar);

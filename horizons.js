@@ -10,7 +10,7 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
     sealed:['Закрита локація','Відкрийте через Лабіринт. Жетони полювання діють.']
   });
   const all=[1,2,3,4,5,6,7,8,9,10],high=all.slice(5),crew=g=>g.order.filter(i=>!g.P[i].left);
-  const {ask,location,player,yes}=R;
+  const {ask,location,player,yes,withCard}=R;
   const take=(a,x)=>a.splice(a.indexOf(x),1)[0];
   const enabled=(room,k,d)=>room.hz?.on?!['pereshkody','vynakhidlyvist','dron','pidsyliuvach'].includes(k):!d.hz;
   function init(g,settings){
@@ -49,7 +49,7 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
       take(options,card);
       discard=yield* ask(g,id,'Скиньте локацію без повтору номера у скиді',options.filter(x=>!out.includes(x.n)),label,false,preview);
       take(options,discard);m.pile.push(...options);
-      slot=yield* ask(g,id,'Розмістіть відкриту локацію',slots,x=>'Під «'+g.locs[x-5][0]+'»',false,x=>({slot:x}));
+      slot=yield* withCard(ask(g,id,'Розмістіть відкриту локацію',slots,x=>'Під «'+g.locs[x-5][0]+'»',false,x=>({slot:x})),{place:preview(card)});
     }else{
       slot=yield* ask(g,id,'Яку карту відкрити?',slots,x=>'Під «'+g.locs[x-5][0]+'»',false,x=>({slot:x}));
       card=m.pile[slot-6];m.pile[slot-6]=null;
@@ -61,7 +61,7 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
     const choices=['Взяти копію'];
     if(effAvail(g,p,slot))choices.push('Активувати ефект');
     if(m.draft)choices.push('Пропустити');
-    const action=yield* ask(g,id,g.locs[slot].join(' · '),choices);
+    const action=yield* withCard(ask(g,id,'Лабіринт · оберіть дію',choices),{place:{slot}});
     if(action===choices[0])give(g,p,slot);
     if(action==='Активувати ефект')yield* doEffect(g,room,{...e,opened:true},slot);
   }
@@ -226,12 +226,12 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
       case 'rally':
         for(const e of g.E||[]){
           const q=g.P[e.pid];
-          if(e.c&&q.played.includes(e.loc)&&!q.ret.includes(e.loc)&&g.ids[e.loc]!=='pole'&&(yield* yes(g,e.pid,'Загальний збір · повернути «'+g.locs[e.loc][0]+'»?')))q.ret.push(e.loc);
+          if(e.c&&q.played.includes(e.loc)&&!q.ret.includes(e.loc)&&g.ids[e.loc]!=='pole'&&(yield* withCard(yes(g,e.pid,'Загальний збір · повернути карту?'),{place:{slot:e.loc}})))q.ret.push(e.loc);
         }break;
       case 'equipment':{
         take(s.disc,card);
         const top=s.disc.at(-1);
-        const fromDiscard=top&&(yield* ask(g,id,'Обладнання',['Взяти «'+SURV[top.k].name+'» зі скиду','Взяти карту з колоди']))!=='Взяти карту з колоди';
+        const fromDiscard=top&&(yield* withCard(ask(g,id,'Обладнання',['Взяти зі скиду','Взяти карту з колоди']),{survival:top.k,discard:true}))!=='Взяти карту з колоди';
         const found=fromDiscard?s.disc.pop():drawSurv(g);
         if(found)p.surv.push(found);s.disc.push(card);break;
       }
@@ -239,7 +239,7 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
         take(s.disc,card);
         const cards=[drawSurv(g),drawSurv(g)],slots=all.slice();s.disc.push(card);
         for(const item of cards){
-          const x=yield* location(g,id,'Сховайте «'+SURV[item.k].name+'»',slots);
+          const x=yield* withCard(location(g,id,'Схованка · оберіть локацію',slots),{survival:item.k});
           take(slots,x);(g.stashes[x]??=[]).push(item);
         }break;
       }
