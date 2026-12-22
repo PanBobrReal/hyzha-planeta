@@ -76,7 +76,7 @@ input,select{font-size:16px}
 .kicker i{height:1px;width:clamp(22px,9vw,70px);background:linear-gradient(90deg,transparent,var(--aq))}.kicker i:last-child{transform:scaleX(-1)}
 .wm{position:relative;margin:0;font:900 clamp(2.15rem,12.2vw,5.8rem)/1 'Unbounded','Exo 2','Arial Black',sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.5px #bfeee7;filter:drop-shadow(0 0 22px #4be3cf44);background:none}
 .wm::after{content:attr(data-t);position:absolute;inset:0;color:var(--aq);-webkit-text-stroke:0;clip-path:inset(0 0 54% 0);background:linear-gradient(90deg,var(--aq),var(--vi));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.tag{margin:6px 0 0;max-width:34ch;color:var(--dim);font-size:.92rem}
+.tag{margin:6px 0 0;min-width:0;color:var(--dim);font-size:.92rem;text-wrap:pretty}
 .panel{position:relative;width:min(440px,100%);display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#12303bd9,#0b1d26d9);backdrop-filter:blur(8px);box-shadow:0 24px 70px #0009}
 .lb{font-weight:600;color:var(--aq);font-size:.9rem;letter-spacing:.04em}
 .hello{margin:0;font-size:1.1rem}.hello b{color:var(--aq)}
@@ -508,14 +508,23 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 }
 
 
-.mission .act .sec>p.tag{max-width:78ch;font-size:14px;line-height:1.5}
+.mission :is(.msg,.btns,.sec)>.tag{margin:0;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+.mission :is(.banner small,.decisionInfo p,.placeIntro p,.notice,.act .chip small,.choiceBody p){text-wrap:pretty}
+.mission :is(.btns,.choiceBar,.decisionActions) button{text-wrap:balance}
+.mission .act .phaseReady{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 18px}
+.phaseReady b{display:block;margin-bottom:4px}
+.phaseReady p{margin:0;line-height:1.5;font-size:15px;color:#c6dae7;text-wrap:pretty}
+.phaseReady button{min-width:120px;min-height:44px}
+@media(max-width:640px){
+ .mission .act .phaseReady{grid-template-columns:minmax(0,1fr)}
+ .phaseReady p{font-size:14px}
+}
 .mission .act .readyRow{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
 .mission .act .readyRow .tag{margin:0;max-width:none;font-size:14px;line-height:1.5;text-wrap:pretty}
 @media(max-width:560px){
  .mission .act .readyRow{grid-template-columns:1fr;gap:8px}
  .mission .act .readyRow .tag{grid-row:1}
 }
-.mission .act .sec>p.reconHint{max-width:none;min-width:0;text-wrap:pretty}
 .mission .board.mini .tile{container-type:inline-size}
 .mission .board.mini .tile .t{font:700 clamp(8px,17cqi,12px)/1.2 'Segoe UI',sans-serif;text-wrap:balance}
 @media(min-width:880px){
@@ -1945,7 +1954,15 @@ if(K==='refuge'&&a.options.some(o=>o.place)){
  return placePrompt(a.title,'',pickGrid(items));
 }
 if(K==='refuge')return h+'<div class="refrow">'+a.options.map((o,i)=>o.card?refCard(o.card,o.label===S.defs.R[o.card].name?'Обрати':o.label,a.seq+'-'+i):B({seq:a.seq,i},esc(o.label))).join('')+'</div></div>';
-if(K==='window'||K==='window2')return h+`<b>${K==='window2'?'Фаза 2. Істота розставила жетони.':'Фаза 3. Карти відкрито.'}</b><span class="tag">${K==='window2'?'Можна зіграти Вихор (змінити локацію) або натиснути «Готово».':'Зіграйте доступну карту виживання фази 3 або натисніть «Готово».'}</span><div class="btns"><button class="pri" data-a="ready" ${p.ready?'disabled':''}>Готово</button></div></div>`;
+if(K==='window'||K==='window2'){
+ const second=K==='window2';
+ const title=second?'Фаза&nbsp;2 · Істота розставила жетони':'Фаза&nbsp;3 · Карти відкрито';
+ const hint=p.ready?'Очікуємо на інших гравців.':second
+   ?'Зіграйте «Вихор», щоб змінити локацію, або натисніть&nbsp;«Готово».'
+   :'Зіграйте доступну карту виживання або натисніть&nbsp;«Готово».';
+ return `<div class="phaseReady"><div><b>${title}</b><p>${hint}</p></div>
+   <button class="pri" data-a="ready" ${p.ready?'disabled':''}>Готово</button></div>`;
+}
 if(K==='phobia'){const h2=S.my.hand;if(!ui.keep)ui.keep=[];return h+`<b>Фобія!</b><span class="tag">Оберіть 2 карти, які залишаться прихованими. Решту побачить Істота.</span>${chips(h2,ui.keep,'keep')}<div class="btns"><button class="pri" data-a="phobia" ${ui.keep.length===2?'':'disabled'}>Підтвердити</button></div></div>`}
 if(K==='river')return placePrompt('Річка','Оберіть локацію для розвідки. Інша карта повернеться в руку.',chips(a.cards,null,'ans-keep'));
 if(K==='choose')return locationDecision(a,p);
