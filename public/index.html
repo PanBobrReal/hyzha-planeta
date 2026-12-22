@@ -593,7 +593,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 .havenmenu button>.sig{color:var(--tone);width:24px;height:24px}
 .havenmenu button>.sig:last-child{width:15px;height:15px;margin-left:auto;transform:rotate(90deg)}
 .havenmenu button span{min-width:0}
-.havenmenu b,.havenmenu small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.havenmenu b,.havenmenu small{display:block;line-height:1.3;overflow-wrap:anywhere;text-wrap:pretty}
 .havenmenu b{font-size:15px;color:#eff8ff}
 .havenmenu small{font-size:13px;color:#a7c1d3;margin-top:3px}
 .havenmenu button:is(:hover,[aria-expanded=true]){border-color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,#081721)}
@@ -858,7 +858,7 @@ body:has(.mission){background:radial-gradient(ellipse at 30% 0,#10303c,transpare
 
 /* Player decisions stay above the board without moving the page. */
 html:has(#choice[open]){overflow:hidden}
-dialog#choice{margin:auto;padding:0;width:min(var(--width),94vw);max-width:none;max-height:90vh;max-height:90dvh;color:#f1f8ff;background:#0c1824;border:1px solid #446076;border-radius:18px;box-shadow:0 24px 90px #0009;overflow:hidden}
+dialog#choice{margin:auto;min-width:min(520px,94vw);padding:0;width:min(var(--width),94vw);max-width:none;max-height:90vh;max-height:90dvh;color:#f1f8ff;background:#0c1824;border:1px solid #446076;border-radius:18px;box-shadow:0 24px 90px #0009;overflow:hidden}
 #choice[open]{display:flex;flex-direction:column;gap:0}
 #choice::backdrop{background:#020911bb;backdrop-filter:blur(5px)}
 #choice header,#choice footer,.choiceBar{display:flex;align-items:center;gap:12px;flex:none}
@@ -1051,7 +1051,6 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
  .mission .act .sec:has(.card.h) .cards{justify-content:center}
 }
 @media(max-width:540px){
- .mission .fieldBar:has(.handLink){flex-wrap:nowrap;justify-content:space-between}
  .fieldBar .handLink{font-size:13px;padding-inline:10px;border-radius:18px;min-height:36px}
  .fieldBar:has(.handLink) .fieldStatus{font-size:13px;line-height:1.35}
  .mission .act .handtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1147,7 +1146,7 @@ body:has(.quickAction) #toast{bottom:calc(100px + env(safe-area-inset-bottom));z
 @media(max-width:520px){#choice .fogReveal~footer button{width:100%}}
 /* Full-screen epilogue, separate from the board so live updates don't replay it. */
 html:has(#finale[open]){overflow:hidden}
-#finale{--light:#86fae4;--night:#041720;--art:url('rescue.jpg');position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:#f5fbff;background:var(--night);overflow:auto;overscroll-behavior:contain}
+#finale{--light:#86fae4;--night:#041720;--art:url('rescue.jpg?v=2');position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:#f5fbff;background:var(--night);overflow:auto;overscroll-behavior:contain}
 #finale.creature{--light:#ff986e;--night:#170609;--art:url('assimilation.jpg')}
 #finale::backdrop{background:#06121b}
 .epilogue{isolation:isolate;position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:36px;overflow:hidden;padding:max(28px,env(safe-area-inset-top)) 6vw max(32px,env(safe-area-inset-bottom))}
@@ -1191,10 +1190,65 @@ html:has(#finale[open]){overflow:hidden}
  .endTeam li{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.endArt,.endStory{animation:none}.endDust{display:none}}
- .fieldBar button:is([data-a="resetRecon"],[data-a="undoRecon"]){background:#302729;color:#ffca9f;border-color:#925e44;white-space:nowrap}
-.fieldBar button:is([data-a="resetRecon"],[data-a="undoRecon"]):hover{border-color:#ffca9f}
-.fieldBar:has([data-a="undoRecon"],[data-a="resetRecon"]){flex-wrap:wrap}
+.routeBar{flex-wrap:wrap}
+.routeBar .fieldStatus{overflow-wrap:normal;word-break:normal;text-wrap:pretty}
+.routeBar .routeStop{display:inline-block;font-weight:650}
+.routeBar .fieldButtons{max-width:100%;margin-left:auto}
+.routeBar .fieldButtons:empty{display:none}
+.routeBar .fieldButtons button{border-radius:10px;min-height:42px}
+.routeBar button:is([data-a="resetRecon"],[data-a="undoRecon"],[data-a="swcancel"]){
+ background:#1a3041;color:#d3e6f4;border:1px solid #476479;box-shadow:none
+}
+.routeBar button:is([data-a="resetRecon"],[data-a="undoRecon"],[data-a="swcancel"]):hover{background:#243f52;border-color:#86afc5}
+@media(max-width:640px){
+ .routeBar .fieldStatus{width:100%;text-align:center;font-size:13px}
+ .routeBar .fieldButtons{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+ .routeBar .fieldButtons button{width:100%;min-width:0;padding:6px 3px;gap:5px;white-space:normal;word-break:normal;overflow-wrap:normal}
+ .routeBar .fieldStatus>.sig{margin-right:4px}
+ .routeBar .routeLabel{display:none}
+}
+/* Keep controls together without taking space from the instruction. */
+.station nav button,.member button,.mission .bdtools button{min-height:40px;min-width:40px;justify-content:center}
+.mission .bdtools button{padding:7px 14px;border:1px solid #365566;border-radius:10px;background:#102635;text-decoration:none}
 .fieldBar .fieldButtons{max-width:100%;flex-wrap:wrap}
+.fieldBar .fieldButtons button,.tokenStrip button{border-radius:10px;min-height:42px}
+.fieldBar .fieldButtons button,.tokenStrip button,.endActions button,.mission .btns button,#choice footer button{max-width:100%;text-wrap:balance;line-height:1.3}
+.mission .btns{align-items:stretch}
+.mission .btns>.tag{align-self:center}
+.mission .banner>div,.quickAction strong,#choice h2{min-width:0;text-wrap:pretty;word-break:normal}
+.mission .banner,.quickAction{flex-wrap:wrap}
+.mission .banner>div{flex:1 1 215px}
+.mission .banner button{margin-left:auto;justify-content:center}
+.quickAction strong{flex:1 1 auto}
+.quickAction strong,.quickAction button{max-width:100%;text-align:center}
+.mission .quickAction button{flex:1 0 auto}
+.havenmenu button b{text-wrap:balance}
+.havenmenu .compactHint{display:none}
+@media(max-width:560px){.havenmenu .compactHint{display:block}.havenmenu .fullHint{display:none}}
+@media(max-width:640px){
+ .station nav .shutdown{padding:6px;border:1px solid #70434b;border-radius:9px}
+ .flightbar nav button,.member button,.handNav button{min-width:40px;min-height:40px}
+ .mission .banner button{flex:1 0 auto;min-height:42px;max-width:100%}
+ .fieldBar:not(.routeBar) .fieldButtons:has(button:nth-child(2)){
+  display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch
+ }
+ .fieldBar:not(.routeBar) .fieldButtons:has(button:nth-child(2)) button{padding-inline:2px;gap:3px;font-size:clamp(12px,3.6vw,14px)}
+ .fieldBar:not(.routeBar) .fieldButtons:has([data-a="tokens"]){grid-template-columns:.8fr 1fr 1.4fr}
+ .fieldBar .fieldButtons:has([data-a="pcancel"]) svg{display:none}
+ .fieldBar .tokenStrip{grid-auto-rows:1fr}
+ .endActions button{flex:1 1 144px}
+ #choice footer>span{flex-basis:100%;text-align:center}
+ #choice footer button{flex:1 1 125px}
+}
+@media(max-width:480px){
+ #choice header{display:grid;grid-template-columns:1fr auto;align-items:center}
+ #choice header>div{display:contents}
+ #choice header h2{grid-column:1/-1;margin:0;text-wrap:balance}
+ #choice header button{grid-row:1;grid-column:2;padding:6px 10px}
+ .havenmenu button>.sig:last-child{display:none}
+ .mission .quickAction{padding:7px;gap:6px}
+ .mission .quickAction strong{flex-basis:100%}
+}
 </style></head><body><div id="app"></div><dialog id="finale" aria-labelledby="finalTitle"></dialog><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1393,17 +1447,17 @@ function fieldBar(g,my,isC,aw,mine,plan,route,routeAction){
  if(pendingChoice())return '';
  if(ui.pend)return '<section class="fieldBar"><b>Завершіть дію карти</b><div class="fieldButtons">'+mapLink()+'<button data-a="actions">До дій</button><button data-a="pcancel">Скасувати</button></div></section>';
  const action=(id,label,enabled=true,primary=false)=>'<button data-a="'+id+'" class="'+(primary?'pri':'')+'" '+(enabled?'':'disabled')+'>'+label+'</button>';
- const bar=(title,buttons)=>'<section class="fieldBar"><div class="fieldStatus" aria-live="polite">'+title+'</div><div class="fieldButtons">'+buttons+'</div></section>';
+ const bar=(title,buttons)=>'<section class="fieldBar'+(isC?'':' routeBar')+'"><div class="fieldStatus" aria-live="polite">'+title+'</div><div class="fieldButtons">'+buttons+'</div></section>';
  const jump=isC?action('actions','Карти'):my.played.length&&!my.surv.length?'':`<button class="handLink" data-a="${my.played.length?'actions':'toBoard'}">${glyph(my.played.length?'med':'settings')}${my.played.length?'Виживання':'Тактика'}</button>`;
  if(!isC){
    if(g.phase!=='recon')return banner(g,isC,aw,mine);
    const locked=my.played.length&&!ui.swap;
    const dock=isMini()&&routeAction?quickAction(route.map(n=>esc(LN(n))).join(' + '),routeAction):'';
    const count=ui.swap?my.played.length:plan.count;
-   const names=route.map(n=>printed(n)+'. '+esc(LN(n))).join(' → ')+(ui.up!=null&&!ui.swap&&!locked?' + '+esc(LN(ui.up))+' (горілиць)':'');
+   const names=route.map(n=>'<span class="routeStop">'+printed(n)+'. '+esc(LN(n))+'</span>').join(' → ')+(ui.up!=null&&!ui.swap&&!locked?' + '+esc(LN(ui.up))+' (горілиць)':'');
    if(locked){
      const undo=my.undoId?action('undoRecon',glyph('undo')+' Скасувати дію'):'';
-     return bar(glyph('check')+' Обрано · '+names,undo+jump)+dock;
+     return bar(glyph('check')+'<span class="routeLabel">Обрано · </span>'+names,undo+jump)+dock;
    }
    const unchanged=ui.swap&&route.length===my.played.length&&route.every((n,i)=>n===my.played[i]);
    const label=unchanged?'Оберіть іншу локацію на полі':plan.resMissing?'Оберіть карти зі скиду в діях':names||'Оберіть локацію на полі';
@@ -1581,8 +1635,9 @@ function refPanel(g){
    ['manual','Як грати','','Дії та бонуси захисту',havenGuide(r,signs,labels,next)]
  ];
  const selected=havenRoom===S.room?havenPage:-1;
+ const hints=[r.visible.length?'Переглянути':'Немає карт',r.exhaust?'Вимкнені':'Здібності',r.serum?'Неактивні':r.shown.length?'Здібності':'Немає карт','Правила'];
  const menu='<div class="havenmenu">'+tabs.map(([icon,title,count,hint],i)=>
-   `<button data-a="haven" data-v="${i}" aria-expanded="${selected===i}" aria-controls="havenpage">${glyph(icon)}<span><b>${title} ${count}</b><small>${hint}</small></span>${glyph('arrow')}</button>`).join('')+'</div>';
+   `<button data-a="haven" data-v="${i}" aria-expanded="${selected===i}" aria-controls="havenpage">${glyph(icon)}<span><b>${title} ${count}</b><small class="fullHint">${hint}</small><small class="compactHint">${hints[i]}</small></span>${glyph('arrow')}</button>`).join('')+'</div>';
  const page='<div id="havenpage" '+(selected<0?'hidden':'')+'>'+(tabs[selected]?.[4]||'')+'</div>';
  return '<section class="refbox"><div class="refhead"><strong>'+glyph('haven')+' ПРИТУЛОК · '+LN(r.pos)+'</strong><b>Захист · до '+glyph('win')+' '+(r.track.length-1-r.index)+'</b><b class="dna">'+glyph('dna')+' '+r.dna+' ДНК · запас '+r.stock+'</b><span>Еволюцій у руці '+r.count+' · колоди І / ІІ — '+r.levels.join(' / ')+'</span></div>'+
  '<div class="reftrack">'+spaces+'</div>'+
@@ -1986,7 +2041,7 @@ if(inline)tiles+=routeAction+'</div>';
 const wlg=g.order.filter(id=>g.P[id].where),wholg=g.phase!=='end'&&wlg.length?`<div class="wholg">${wlg.map(id=>`<span><i style="background:${COL[g.order.indexOf(id)%COL.length]}"></i><b>${esc(nm(id))}</b> → ${esc(g.P[id].where.map(locationSummary).join(' + '))}</span>`).join('')}</div>`:'';
 $('#app').innerHTML=`<div class="wrap mission ${isC?'hunterview':''}">${missionBar(g,isC,PH)}
 ${fieldBar(g,my,isC,aw,mine,plan,route,routeAction)}${aw?.kind==='refuge'&&mine&&ctl?'<div class="refstep">'+ctl+'</div>':''}${notice(g)}${horizonPanel(g)}${refPanel(g)}${routePanel(g)}
-<div class="mobonly bdtools"><button class="link" data-a="bmode">${isMini()?'Показати описи локацій':'Згорнути описи (компактно)'}</button></div><div class="board ${isMini()?'mini':''}">${tiles}</div>${wholg}<div id="actions" class="box act${g.phase==='end'&&!aw?' roundEnd':''}" ${aw?.kind==='refuge'?'style="display:none"':''}>${g.r?.abilities.map(abilityPanel).join('')||''}${aw?.kind==='refuge'?'':ctl}</div>${crewPanel(g)}
+<div class="mobonly bdtools"><button class="link" data-a="bmode">${isMini()?'Показати описи локацій':'Сховати описи локацій'}</button></div><div class="board ${isMini()?'mini':''}">${tiles}</div>${wholg}<div id="actions" class="box act${g.phase==='end'&&!aw?' roundEnd':''}" ${aw?.kind==='refuge'?'style="display:none"':''}>${g.r?.abilities.map(abilityPanel).join('')||''}${aw?.kind==='refuge'?'':ctl}</div>${crewPanel(g)}
 <details class="box" open><summary>${glyph("manual")} Журнал експедиції</summary><div class="log" id="lg">${g.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></details></div>`;
 syncChoice(g.phase==='over'?null:privateChoice(aw)?(mine?aw:null):pendingChoice(),PH);
 syncFinale(g);
