@@ -373,6 +373,63 @@ function simultaneousSetup(){
   assert.equal(g.setupChoices,undefined);
   rooms.delete(room.code);
 }
+function avatarPrompts(){
+for(const avatar of ['a0','a4']){
+  const room=create(2),g=setup(room),[id]=g.order,p=g.P[id];
+  g.r.shown=[];
+  p.avatar=avatar;p.played=[p.hand.pop()];p.surv=[{id:501,k:'s12'}];
+  const reveal=R.reveal(room),choice=reveal.next().value;
+  assert.equal(choice.avatarKey,avatar);
+  assert.equal(choice.options[1].label,'Пропустити');
+  const next=reveal.next({seq:choice.seq,i:0}).value;
+  assert.equal(next.avatarKey,avatar);
+  assert.equal(p.surv.length,0);
+}
+}
+function clevernessPrompt(){
+  const room=create(2),g=setup(room),h=g.hunt;
+  g.r.shown=['e8'];g.r.fresh=[];
+  const keys=['kataklizm','fobia','h4'];
+  h.hand=keys.map(k=>({k,id:g.nid++}));
+  const exchanged=h.hand[1],replacement=h.deck[0];
+  room.send(g.cid,'ability',{n:8});
+  const state=view(room,g.cid),a=state.g.await;
+  assert.deepEqual(a.options.map(o=>o.hunt),keys);
+  assert(a.options.every(o=>o.ability===8&&state.defs.HUNT[o.hunt].text));
+  answer(room,1);
+  assert.equal(h.deck.at(-1),exchanged);
+  assert.equal(h.hand.at(-1),replacement);
+  assert.equal(h.hand.length,3);
+  assert(!R.abilities(g).includes(8));
+  rooms.delete(room.code);
+}
+async function intimidation(){
+  for(const will of [3,2]){
+    const room=create(2,false),g=room.g,[id]=g.order,p=g.P[id];
+    const card={id:g.nid++,k:'zaliak'};
+    g.hunt.hand=[card];
+    Object.assign(p,{will,hand:[5],disc:[1,2,3,4]});
+    const paint=()=>browser.paint(view(room,g.cid));
+    paint();
+    assert.match(app.innerHTML,/disabled>Очікуємо підтвердження опору/);
+    room.send(id,'submit',{action:'resist4',resist:[1,2,3,4],play:[2]});
+    paint();
+    assert.equal(p.hand.length,4);
+    if(will===3){
+      assert.equal(p.will,1);
+      await click({preventDefault(){},target:{closest:()=>({dataset:{a:'hunt',v:String(card.id)}})}});
+      assert(app.innerHTML.includes('data-a="hp-astro" data-v="'+id+'"'));
+      room.send(g.cid,'playHunt',{id:card.id,target:id});
+      assert.equal(g.hunt.hand.length,0);
+    }else{
+      assert.match(app.innerHTML,/disabled>Усі вже поступилися/);
+      assert.equal(g.hunt.hand.length,1);
+    }
+    assert.equal(p.action,'surrender');
+    assert.equal(p.will,3);
+    rooms.delete(room.code);
+  }
+}
 async function main(){
 simultaneousSetup();
 await epidemic();
@@ -381,6 +438,9 @@ for(let n=2;n<=7;n++)for(let mode=0;mode<7;mode++)for(let j=0;j<10;j++)play(n,mo
 await boardSelection();
 await locationPrompts();
 checkTrackSides();
+avatarPrompts();
+clevernessPrompt();
+await intimidation();
 console.log('OK · 420 games, 2–7 players · base / refuge / refuge + horizons / promos / variant / horizons / draft');
 
 }

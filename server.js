@@ -244,11 +244,11 @@ function submit(room, pid, m) {
     interrupt(room,(function*(){
       yield* refillWill(g,pid);
       if(!R.avatar(g,pid,5)||!p.hand.length)return;
-      const x=yield* R.location(g,pid,'Геолог · залиште карту у скиді',p.hand);
+      const x=yield* R.avatarChoice(g,pid,R.location(g,pid,'Залиште одну карту у скиді',p.hand));
       p.hand.splice(p.hand.indexOf(x),1);p.disc.push(x);yield* R.draw(g,pid);
     })());
   }
-  if (surrender) { moveAssim(g, 1); L(g, `${nm(room, pid)} поступається — Асиміляція +1.`); }
+  if (surrender) { moveAssim(g, 1); L(g, `${nm(room, pid)} ${act.startsWith('resist')?'втрачає останню волю під час опору й ':''}поступається — Асиміляція +1.`); }
   else if (act !== 'none') L(g, `${nm(room, pid)} чинить опір (−${act === 'resist2' ? 1 : 2} Волі).`);
   return null;
 }
@@ -288,7 +288,7 @@ function forceSurrender(room, pid) {
 function applyHunt(room, k, m) { // перевірка параметрів і ефект карти в момент гри; повертає текст помилки
   const g = room.g, need = g.hunt.need, tgt = g.P[m.target];
   switch (k) {
-    case 'zaliak': if (!tgt || (tgt.action !== 'resist2' && tgt.action !== 'resist4')) return 'Оберіть Астронавта, що чинить опір'; forceSurrender(room, m.target); break;
+    case 'zaliak': if (!g.order.includes(m.target)||!tgt || tgt.left || (tgt.action !== 'resist2' && tgt.action !== 'resist4')) return 'Оберіть Астронавта, що чинить опір'; forceSurrender(room, m.target); break;
     case 'vidchaj': g.flags.despair = true; break;
     case 'sylove': {
       const ls = m.locs;
@@ -587,7 +587,7 @@ function* doEffect(g, room, e, loc, source) {
       if(R.avatar(g,e.pid,14)){const extra=drawSurv(g);if(extra)cs.push(extra)}
       if (!cs.length) return;
       let keep = cs[0];
-      if (cs.length >= 2) for (;;) { const a = yield { kind: 'shelter', pid: e.pid, cards: cs }; if (a && cs.some(c => c.id === a.keep)) { keep = cs.find(c => c.id === a.keep); break; } }
+      if (cs.length >= 2) for (;;) { const a = yield { kind: 'shelter', pid: e.pid, cards: cs, avatarKey: R.avatar(g,e.pid,14)?p.avatar:undefined }; if (a && cs.some(c => c.id === a.keep)) { keep = cs.find(c => c.id === a.keep); break; } }
       p.surv.push(keep); for (const c of cs) if (c !== keep) g.surv.disc.push(c);
       L(g, `${who} (Укриття): отримує карту Виживання.`); return;
     }

@@ -78,7 +78,9 @@ for(let i=0;i<100;i++){
 {
  const {g,c,ok,h,hunt,choose,start}=table();
  h.deck=['torment','hunger','sand'].map((k,i)=>({k,id:i+500}));
- hunt('intuition');choose(1);assert.equal(h.hand.length,1);assert.equal(h.disc.length,3);
+ hunt('intuition');
+ assert.deepEqual(g.await.options.map(o=>o.hunt).sort(),['hunger','sand','torment']);
+ choose(1);assert.equal(h.hand.length,1);assert.equal(h.disc.length,3);
  start();ok(c,'playHunt',{id:h.hand[0].id});assert(g.flags.cnt.hunger);assert.equal(g.flags.huntPlayed,1);
 }
 {
@@ -120,7 +122,12 @@ for(let i=0;i<100;i++){
  const {p,start,hunt,place,choose,finish}=table();start();hunt('sand');place();choose();choose();finish();assert.equal(p.hand.length,2);
 }
 {
- const {g,start,hunt,place,choose,finish}=table();start();hunt('tornado');place();choose();choose();finish();assert.deepEqual(g.tokens.artemia,[3]);
+ const {g,start,hunt,place,choose,finish}=table();start();hunt('tornado');place();
+ assert.deepEqual(g.await.options[0].place.tokenSlots,[4]);
+ choose();
+ assert.deepEqual(g.await.options[0].place.fromSlots,[4]);
+ assert.equal(g.await.options[0].place.slot,3);
+ choose();finish();assert.deepEqual(g.tokens.artemia,[3]);
 }
 {
  const {g,room,p,start,place,finish,surv,choose}=table();

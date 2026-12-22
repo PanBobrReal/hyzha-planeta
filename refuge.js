@@ -27,7 +27,11 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
   }
   function* ask(g,pid,title,values,label=String,optional=false,preview=null){
     if(!values.length||g.over||g.P[pid]?.left)return optional?null:values[0];
-    const options=values.map(x=>({label:label(x),card:Object.hasOwn(D,x)?x:null,...(preview?{place:preview(x)}:{})}));
+    const options=values.map(x=>{
+      const item=label(x);
+      if(typeof item==='object'&&item?.hunt)return item;
+      return {label:item,card:Object.hasOwn(D,x)?x:null,...(preview?{place:preview(x)}:{})};
+    });
     if(optional)options.push({label:'Пропустити'});
     const seq=g.nid++;
     for(;;){
@@ -35,6 +39,17 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       if(a?.seq===seq && Number.isInteger(a.i)&&a.i>=0&&a.i<options.length)return values[a.i]??null;
     }
   }
+  // Attach context only to prompts caused by the current avatar.
+  function* avatarChoice(g,id,step){
+    let result=step.next();
+    while(!result.done){
+      const prompt=result.value;
+      if(prompt.pid===id)prompt.avatarKey=g.P[id].avatar;
+      result=step.next(yield prompt);
+    }
+    return result.value;
+  }
+  const huntOption=x=>({hunt:x.k,label:HUNT[x.k].name+' · '+HUNT[x.k].text});
   const yes=function*(g,id,title){return yield* ask(g,id,title,[true],()=> 'Так',true)};
   const location=(g,id,t,opts,optional=false)=>ask(g,id,t,opts,x=>g.ids[x]==='sealed'?'Під «'+g.locs[x-5][0]+'»':(g.maze?.numbers[x]??x)+' · '+g.locs[x][0],optional,x=>({slot:x}));
   const player=(g,id,t,opts)=>ask(g,id,t,opts,x=>g.names[x]);
@@ -122,7 +137,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     const cards=[drawSurv(g)];
     if(avatar(g,id,14))cards.push(drawSurv(g));
     const opts=cards.filter(Boolean);
-    const c=opts.length>1?yield* ask(g,id,'Залиште одну карту',opts,x=>SURV[x.k].name+' · '+SURV[x.k].text):opts[0];
+    const c=opts.length>1?yield* avatarChoice(g,id,ask(g,id,'Залиште одну карту',opts,x=>SURV[x.k].name+' · '+SURV[x.k].text)):opts[0];
     if(c)g.P[id].surv.push(c);
     g.surv.disc.push(...opts.filter(x=>x!==c));
   }
@@ -156,7 +171,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     const g=room.g,p=g.P[id];
     if(g.flags.cnt.h3)return;
     yield* advance(g,id);
-    if(avatar(g,id,10)&&p.will>1&&(yield* yes(g,id,'Витратити 1 волю на додаткове укріплення?'))){
+    if(avatar(g,id,10)&&p.will>1&&(yield* avatarChoice(g,id,yes(g,id,'Витратити 1 волю на додаткове укріплення?')))){
       p.will--;g.flags.lost=(g.flags.lost||0)+1;yield* advance(g,id);
     }
     if(p.saved.length&&(yield* yes(g,id,'Прихистити всіх уцілілих ('+p.saved.length+') за +1 захисту?'))){
@@ -194,10 +209,12 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
   function* rescue(room,e,extra=false){
     const g=room.g,id=e.pid,p=g.P[id],r=g.r;
     if(!r.visible.length)return;
-    if(avatar(g,id,7)&&r.people.length)r.visible.push(r.people.shift());
-    const k=yield* ask(g,id,'Врятувати вцілілого',r.visible,name);
+    const extraChoice=avatar(g,id,7)&&r.people.length;
+    if(extraChoice)r.visible.push(r.people.shift());
+    const rescueChoice=ask(g,id,'Врятувати вцілілого',r.visible,name);
+    const k=yield* (extraChoice?avatarChoice(g,id,rescueChoice):rescueChoice);
     remove(r.visible,k);
-    if(avatar(g,id,9)&&crew(g).some(i=>g.P[i].will<3)&&(yield* yes(g,id,'Повернути волю замість уміння?')))yield* heal(g,id);
+    if(avatar(g,id,9)&&crew(g).some(i=>g.P[i].will<3)&&(yield* avatarChoice(g,id,yes(g,id,'Повернути волю замість уміння?'))))yield* heal(g,id);
     else yield* skill(room,e,k);
     p.saved.push(k);
     const opts=[6,10];
@@ -229,7 +246,8 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       case 'fort':g.flags.fort=true;yield* fortify(room,id);break;
       case 's13':yield* advance(g,id);break;
       case 'copy':case 'cryo':{
-        const v=yield* ask(g,id,'Скопіювати вміння',r.visible,name);
+        const copyChoice=ask(g,id,'Скопіювати вміння',r.visible,name);
+        const v=yield* (k==='copy'?avatarChoice(g,id,copyChoice):copyChoice);
         if(v){if(k==='copy')remove(r.visible,v);yield* skill(room,e,v)}break;
       }
       case 's11':case 'save':yield* rescue(room,e,true);break;
@@ -274,7 +292,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
   function* evolution(room){
     const g=room.g,r=g.r,c=g.cid;
     if(r.variant){
-      for(const id of crew(g))if(avatar(g,id,2)&&g.P[id].will===1)yield* pickRet(g,id,1);
+      for(const id of crew(g))if(avatar(g,id,2)&&g.P[id].will===1)yield* avatarChoice(g,id,pickRet(g,id,1));
       return;
     }
     r.pos=r.pos%(r.open?10:5)+1;
@@ -282,7 +300,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     L(g,'Фаза 5 · Притулок перемістився у «'+g.locs[r.pos][0]+'».');
     for(const id of crew(g)){
       if(g.rescue===star-1&&(yield* react(room,id,[0]))){r.index=r.track.length-1;g.over='astro';return}
-      if(avatar(g,id,2)&&g.P[id].will===1)yield* pickRet(g,id,1);
+      if(avatar(g,id,2)&&g.P[id].will===1)yield* avatarChoice(g,id,pickRet(g,id,1));
     }
     if(active(g,32)){
       for(const id of crew(g)){
@@ -382,7 +400,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     const c=g.cid,h=g.hunt,r=g.r;
     g.flags['used'+n]=true;
     if(n===8||n===7){
-      const x=yield* ask(g,c,name('e'+n),h.hand.filter(x=>n===8||HUNT[x.k].sym==='T'),x=>HUNT[x.k].name);
+      const x=yield* ask(g,c,name('e'+n),h.hand.filter(x=>n===8||HUNT[x.k].sym==='T'),x=>({...huntOption(x),ability:n}));
       remove(h.hand,x);
       if(n===8){h.deck.push(x);h.hand.push(drawHunt(g));return}
       h.disc.push(x);
@@ -436,17 +454,17 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       const p=g.P[id];
       if(!p.played.length||p.left)continue;
       if(p.surv.length&&(avatar(g,id,0)||(avatar(g,id,4)&&p.hand.some(x=>!g.flags.forbidden.includes(x))))){
-        const cost=yield* ask(g,id,name(p.avatar)+' · скинути карту за вміння',p.surv,x=>SURV[x.k].name,true);
+        const cost=yield* avatarChoice(g,id,ask(g,id,'Оберіть карту виживання для скидання',p.surv,x=>SURV[x.k].name,true));
         if(cost){
           remove(p.surv,cost);g.surv.disc.push(cost);
           if(avatar(g,id,4)){
-            const x=yield* location(g,id,'Додаткова локація',p.hand.filter(x=>!g.flags.forbidden.includes(x)));
+            const x=yield* avatarChoice(g,id,location(g,id,'Додаткова локація',p.hand.filter(x=>!g.flags.forbidden.includes(x))));
             remove(p.hand,x);p.played.push(x);
           }else{
-            const target=yield* player(g,id,'Перемістити астронавта',crew(g).filter(i=>g.P[i].played.length)),q=g.P[target];
+            const target=yield* avatarChoice(g,id,player(g,id,'Перемістити астронавта',crew(g).filter(i=>g.P[i].played.length))),q=g.P[target];
             if(!q)continue;
-            const x=yield* location(g,id,'Зіграна карта',q.played);
-            q.at[x]=yield* location(g,id,'Куди перемістити?',adjacent(q.at[x]||x));q.disabled=x;
+            const x=yield* avatarChoice(g,id,location(g,id,'Зіграна карта',q.played));
+            q.at[x]=yield* avatarChoice(g,id,location(g,id,'Куди перемістити?',adjacent(q.at[x]||x)));q.disabled=x;
           }
         }
       }
@@ -462,7 +480,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
     const g=room.g,t=g.tokens,f=g.flags;
     for(const e of E){
       const id=e.pid,p=g.P[id];
-      if(e.a&&avatar(g,id,3)&&p.will>1&&(yield* yes(g,id,'Уникнути Артемії за 1 волю?'))){p.will--;f.lost=(f.lost||0)+1;e.a=0}
+      if(e.a&&avatar(g,id,3)&&p.will>1&&(yield* avatarChoice(g,id,yes(g,id,'Уникнути Артемії за 1 волю?')))){p.will--;f.lost=(f.lost||0)+1;e.a=0}
       if((e.c||e.t||e.a)&&p.saved.length&&(yield* react(room,id,[4]))){
         const key=yield* ask(g,id,'Уникнути жетона',['c','t','a'].filter(x=>e[x]),x=>({c:'Істота',t:'Ціль',a:'Артемія'})[x]);
         p.saved.pop();e[key]=0;
@@ -480,7 +498,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
   }
   function* damage(g,id,n,lose){
     const p=g.P[id],f=g.flags;
-    if(avatar(g,id,6)&&p.saved.length&&!p.protected&&(yield* yes(g,id,'Скинути вцілілого, щоб зберегти 1 волю?'))){
+    if(avatar(g,id,6)&&p.saved.length&&!p.protected&&(yield* avatarChoice(g,id,yes(g,id,'Скинути вцілілого, щоб зберегти 1 волю?')))){
       p.saved.pop();p.protected=true;n--;
     }
     f.lost=(f.lost||0)+Math.min(p.will,n);lose(p,n);
@@ -527,5 +545,5 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
       }
     }
   }
-  return {ask,player,yes,rover,D,init,setup,view,active,avatar,actions,effect,evolution,hunt,survival,abilities,ability,surrender,beforeTokens,reveal,classify,artemia,capture,finish,dna,damage,location,draw};
+  return {ask,avatarChoice,huntOption,player,yes,rover,D,init,setup,view,active,avatar,actions,effect,evolution,hunt,survival,abilities,ability,surrender,beforeTokens,reveal,classify,artemia,capture,finish,dna,damage,location,draw};
 };

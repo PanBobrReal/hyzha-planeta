@@ -122,9 +122,13 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
     if(f.cnt.omni)yield* swap(g,c,true);
     if(f.cnt.tornado){
       const groups=group(g);
-      const index=yield* ask(g,c,'Торнадо · оберіть жетон Артемії',groups.map((_,i)=>i),i=>groups[i].map(x=>g.locs[x][0]).join(' + '),true);
+      const index=yield* ask(g,c,'Торнадо · оберіть жетон Артемії',groups.map((_,i)=>i),
+        i=>groups[i].map(x=>g.locs[x][0]).join(' + '),true,
+        i=>({slot:groups[i][0],tokenSlots:groups[i]}));
       if(index!=null){
-        const x=yield* location(g,c,'Перемістити Артемію',near(groups[index]));
+        const from=groups[index];
+        const x=yield* ask(g,c,'Торнадо · куди перемістити жетон?',near(from),
+          slot=>g.locs[slot][0],false,slot=>({slot,fromSlots:from}));
         if(x)setArt(g,index,[x]);
       }
     }
@@ -152,12 +156,12 @@ module.exports=function horizons({R,HUNT,SURV,LOCD,LOC_BASE,LOC_HZ,NOCOPY,TRK,sh
       case 'intuition':{
         take(h.disc,card);
         const options=[drawHunt(g),drawHunt(g),drawHunt(g)];
-        const selected=yield* ask(g,c,'Інтуїція · оберіть карту на цей раунд',options,x=>HUNT[x.k].name+' · '+HUNT[x.k].text);
+        const selected=yield* ask(g,c,'Інтуїція · оберіть карту на цей раунд',options,R.huntOption);
         take(options,selected);h.disc.push(card,...options);
         selected.intuition=true;h.hand.push(selected);break;
       }
       case 'memory':{
-        const old=yield* ask(g,c,'Пам’ять · поверніть карту',h.disc.filter(x=>x!==card),x=>HUNT[x.k].name+' · '+HUNT[x.k].text);
+        const old=yield* ask(g,c,'Пам’ять · поверніть карту',h.disc.filter(x=>x!==card),R.huntOption);
         if(old)h.hand.push(take(h.disc,old));break;
       }
       case 'interference':{
