@@ -1150,6 +1150,13 @@ if(require.main===module){
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/healthz') return res.end('ok');
+  if(['/orbit.mp3','/ping.mp3','/slide.mp3','/beast.mp3','/sound.js'].includes(u.pathname)){
+    const js=u.pathname.endsWith('.js');
+    fs.readFile(path.join(__dirname,'public',u.pathname.slice(1)),(err,data)=>{
+      res.writeHead(err?404:200,{'Content-Type':js?'text/javascript; charset=utf-8':'audio/mpeg','Cache-Control':js?'no-cache':'public, max-age=86400'});
+      res.end(data);
+    });return;
+  }
   if(['/artemia.jpg','/terrain.jpg','/worlds.jpg','/rescue.jpg','/assimilation.jpg'].includes(u.pathname)){
     fs.readFile(path.join(__dirname,'public',u.pathname.slice(1)),(err,data)=>{
       res.writeHead(err?404:200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400'});

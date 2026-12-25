@@ -1252,8 +1252,42 @@ html:has(#finale[open]){overflow:hidden}
  .mission .quickAction{padding:7px;gap:6px}
  .mission .quickAction strong{flex-basis:100%}
 }
+button.audioKey,.station nav button.audioKey,.flightbar nav button.audioKey{
+ display:inline-grid;place-items:center;flex:none;width:40px;height:40px;padding:0;background:#102935;border:1px solid #35606c;border-radius:11px;color:#85f2dc
+}
+.audioKey svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.audioKey .off,.quiet .audioKey .on{display:none}.quiet .audioKey .off{display:block}
+.coordinate .audioKey,.endMast .audioKey{margin-left:auto}
+#mixer{margin:auto;padding:0;background:#0e202e;border:1px solid #426575;color:#eaf7fc;width:min(368px,94vw);max-width:none;max-height:94dvh;border-radius:17px;box-shadow:0 15px 75px #000b}
+#mixer::backdrop{background:#020810bb;backdrop-filter:blur(5px)}
+#mixer form{padding:20px;display:grid;gap:18px}
+#mixer header,#mixer label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#mixer header{font-size:21px;border-bottom:1px solid #345064;padding-bottom:12px}
+#mixer button{min-height:42px;background:#193947;border:1px solid #497279;color:#bcfff4;border-radius:10px}
+#mixer label{flex-wrap:wrap;font-weight:650}
+#mixer output{color:#80f2d7;font-variant-numeric:tabular-nums}
+#mixer input[type=range]{width:100%;min-height:32px;margin:0;padding:0;accent-color:#74efd1;cursor:pointer}
+#mixer small{color:#b6cedc;line-height:1.4}
+@media(max-width:540px){
+ .flightbar{grid-template-columns:auto minmax(0,1fr) auto}
+ .flightbar .flightuser{justify-self:end;min-width:0}
+ .flightuser>div{min-width:0}.flightuser b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .flightbar .flightuser .artwork,.flightbar .flightid>.sig{display:none}
+ .stationbar .orbit .sig{display:none}
+ .endMast{letter-spacing:.06em}
+}
 </style></head><body><div id="app"></div><dialog id="finale" aria-labelledby="finalTitle"></dialog><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
+<dialog id="mixer" aria-labelledby="audioTitle">
+<form method="dialog">
+<header><strong id="audioTitle">Звук</strong><button>Готово</button></header>
+<label>Фонова музика<output></output><input aria-label="Фонова музика" name="music" type="range" min="0" max="100"></label>
+<label>Звукові ефекти<output></output><input aria-label="Звукові ефекти" name="effects" type="range" min="0" max="100"></label>
+<button type="button" data-mute>Вимкнути звук</button>
+<small>Налаштування зберігаються на цьому пристрої.</small>
+</form></dialog>
+<script src="/sound.js"></script>
 <script>
+function audioKey(){return '<button class="audioKey" type="button" data-sound aria-label="Налаштування звуку" title="Звук" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 9q3 3 0 6M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>'}
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let hs={step:localStorage.hpn?'choose':'name',name:localStorage.hpn||''},ses=JSON.parse(localStorage.hp||'null'),S=null,es=null,ui={};
 const qroom=()=>(new URLSearchParams(location.search).get('room')||'').toUpperCase();
@@ -1262,7 +1296,7 @@ const MQ=typeof matchMedia==='function'?matchMedia('(max-width:700px)'):null,isM
 if(MQ&&MQ.addEventListener)MQ.addEventListener('change',()=>{if(typeof S!=='undefined'&&S)render()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='cp')return post('setCreature',{pick:t.value||null});if(t.id==='ex')return post('expert',{v:t.checked});if(t.name==='trackSide')return post('trackSide',{key:t.value});if(t.name==='baseTen')return post('baseTen',{key:t.value});if(t.name==='site-drone'||t.name==='site-fog')return post('promos',{drone:$('#drone').checked,fog:$('#fog').checked});if(t.id==='refuge'||t.id==='variant')return post(t.id,{v:t.checked});if(!t||!(t.id==='hz'||t.id==='draft'||(t.dataset&&t.dataset.hz!=null)))return;const on=$('#hz').checked,bx=[...document.querySelectorAll('[data-hz]')];post('hz',{on,draft:!!$('#draft')?.checked,slots:bx.length?bx.filter(x=>x.checked).map(x=>+x.dataset.hz).concat(S.hz.slots.filter(n=>!bx.some(x=>+x.dataset.hz===n))):S.hz.slots})});
 const COL=['#ff9f6b','#6bd0ff','#d79bff','#ffe36b','#7dffa8','#ff7b9c'];
-function goHome(){if(es)es.close();localStorage.removeItem('hp');ses=null;S=null;ui={};history.replaceState(null,'','/');hs.step=hs.name?'choose':'name';home()}
+function goHome(){globalThis.gameSound?.update(null);if(es)es.close();localStorage.removeItem('hp');ses=null;S=null;ui={};history.replaceState(null,'','/');hs.step=hs.name?'choose':'name';home()}
 function toast(t){const alert=$('#choice[open] .choiceError');if(alert){alert.hidden=false;alert.textContent=t;return}const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
 async function post(a,x={}){
  const phase={toHunt:1,tokens:2,ready:3,endready:4}[a];
@@ -1271,7 +1305,7 @@ async function post(a,x={}){
    if(card?.phase===phase&&!confirm('Інтуїція · ще потрібно зіграти «'+card.name+'». Якщо це неможливо, продовжити й скинути карту наприкінці раунду?'))return {};
  }
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,room:ses&&ses.room,pid:ses&&ses.pid,tk:ses&&ses.tk,...x})});const j=await r.json();if(j.err)toast(j.err);return j}
-function connect(){if(es)es.close();es=new EventSource(`/events?room=${ses.room}&pid=${ses.pid}&tk=${ses.tk}`);es.onmessage=e=>{S=JSON.parse(e.data);render()};es.addEventListener('bad',goHome);es.addEventListener('closed',()=>{toast('Господар закрив кімнату');goHome()})}
+function connect(){if(es)es.close();es=new EventSource(`/events?room=${ses.room}&pid=${ses.pid}&tk=${ses.tk}`);es.onmessage=e=>{S=JSON.parse(e.data);render();globalThis.gameSound?.update(S)};es.addEventListener('bad',goHome);es.addEventListener('closed',()=>{toast('Господар закрив кімнату');goHome()})}
 function home(){
  syncFinale(null);
  syncChoice(null);
@@ -1289,7 +1323,7 @@ function home(){
    <div class="entryfield">${glyph('link')}<input id="rc" placeholder="Введіть код або вставте посилання" autocomplete="off" autocapitalize="characters" value="${esc(rc)}"></div>
    ${enterButton('join','Приєднатися','join')}<button class="link" data-a="back">До головного меню</button>`;
  $('#app').innerHTML=`<main class="arrival"><div class="basecamp">
-   <div class="coordinate">${glyph('planet')} Артемія</div>
+   <div class="coordinate">${glyph('planet')} Артемія ${audioKey()}</div>
    <h1>ХИЖА<br><span>ПЛАНЕТА</span></h1>
    <div class="brief"><span>${glyph('crew')} 2–7 гравців</span><span>${glyph('time')} 30–40 хв</span></div>
    <section class="access">${form}</section>
@@ -1385,7 +1419,7 @@ function lobby(){
  const hz=S.hz?.on;
  $('#app').innerHTML=`<div class="station">
  <header class="stationbar"><div class="orbit">${glyph('planet')}<span>ХИЖА <em>ПЛАНЕТА</em></span></div>
- <nav><button data-a="leave">${glyph('return')} Вийти</button>${host?'<button class="shutdown" data-a="close" title="Закрити кімнату для всіх">'+glyph('power')+'<span>Закрити кімнату</span></button>':''}</nav></header>
+ <nav>${audioKey()}<button data-a="leave">${glyph('return')} Вийти</button>${host?'<button class="shutdown" data-a="close" title="Закрити кімнату для всіх">'+glyph('power')+'<span>Закрити кімнату</span></button>':''}</nav></header>
  <section class="panorama">
  <div class="callsign"><span>Код кімнати</span><button data-a="roomcode" title="Копіювати код кімнати">${S.room}${glyph('copy')}</button></div>
  <button class="invite" data-a="copy">${glyph('link')} Копіювати запрошення</button>
@@ -1686,7 +1720,7 @@ function missionBar(g,isC,ph){
  <div class="flightphase"><b>Раунд ${g.turn}</b><strong>${ph.replace(': ',' · ')}</strong>
  <span class="progress">${stages.map((k,i)=>'<i class="'+(g.phase===k?'now':i<stages.indexOf(g.phase)?'past':'')+'"></i>').join('')}</span></div>
  <div class="flightuser ${isC?'predator':''}">${landscape(isC?'hunter':'explorer')}<div><b>${esc(nm(S.me))}</b><small>${isC?'Істота':'Астронавт'}</small></div></div>
- <nav><button data-a="leave" aria-label="Вийти з гри" title="Вийти з гри">${glyph('return')}</button>${S.host===S.me?'<button data-a="close" aria-label="Закрити кімнату" title="Закрити кімнату для всіх">'+glyph('power')+'</button>':''}</nav></header>`;
+ <nav>${audioKey()}<button data-a="leave" aria-label="Вийти з гри" title="Вийти з гри">${glyph('return')}</button>${S.host===S.me?'<button data-a="close" aria-label="Закрити кімнату" title="Закрити кімнату для всіх">'+glyph('power')+'</button>':''}</nav></header>`;
 }
 function routePanel(g){
  const distance=(title,icon,n,cls)=>`<div class="distance ${cls}">${glyph(icon)}<span>${title}</span><b title="Кроків до перемоги">${n}</b></div>`;
@@ -2014,7 +2048,7 @@ function syncFinale(g){
  const dust=Array.from({length:34},(_,i)=>`<i style="--x:${(i*37)%100}%;--speed:${(crew?10:5)+i%7}s;--delay:-${i*.83}s"></i>`).join('');
  box.innerHTML=`<div class="epilogue">
    <div class="endArt" aria-hidden="true"></div><div class="endDust" aria-hidden="true">${dust}</div>
-   <div class="endMast">${glyph('planet')} Хижа планета <span>Раунд ${g.turn}</span></div>
+   <div class="endMast">${glyph('planet')} Хижа планета <span>Раунд ${g.turn}</span>${audioKey()}</div>
    <div class="endStory">
      <div class="endSignal">${glyph(crew?'suit':'beast')}${won?'Ви перемогли':'Ви програли'}</div>
      <h2 id="finalTitle" tabindex="-1" autofocus>Перемога <span>${crew?'астронавтів':'Істоти'}</span></h2>
