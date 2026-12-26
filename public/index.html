@@ -1276,6 +1276,25 @@ button.audioKey,.station nav button.audioKey,.flightbar nav button.audioKey{
  .stationbar .orbit .sig{display:none}
  .endMast{letter-spacing:.06em}
 }
+#scenarios summary,#scenarios summary span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scenarios summary{cursor:pointer;list-style:none;color:var(--aq);font-weight:800}
+#scenarios summary::-webkit-details-marker{display:none}
+#scenarios summary strong{color:#ebf9ff;font-size:.94rem;margin-left:auto}
+.presetToggle:after{content:'Список ▾';font-size:.85rem;border:1px solid #68dace66;padding:6px 10px;border-radius:8px}
+#scenarios[open] .presetToggle:after{content:'Згорнути ▴'}
+#scenarios p{font-size:.9rem;color:#bcd3de;margin:13px 0}
+.presetGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
+#scenarios .missionPreset{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;border:1px solid #476273;background:#102332;color:#c5d8e4;min-width:0;padding:0 12px 13px;overflow:hidden;text-align:left;white-space:normal;font:inherit;font-size:.89rem;line-height:1.38;border-radius:12px;opacity:1}
+#scenarios .missionPreset:is([aria-pressed=true],:enabled:hover){border-color:#79ead3;background:#163941;box-shadow:inset 0 0 0 1px #79ead3}
+#scenarios .missionPreset strong{color:white;font-size:1.04rem}
+.presetArt{position:relative;margin:0 -12px 5px}
+.presetArt .vista{margin:0;width:100%;height:78px}
+.presetArt .vista i{min-height:100%}
+.presetArt b{position:absolute;right:7px;top:7px;display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:#08242af5;color:#8effdf}
+.presetMeta{color:#8ce5dc;font-size:.81rem;font-weight:700}
+
+.tk .sig-hideout{color:#7ef0bf}
+@media(max-width:600px){#scenarios summary strong{order:3;flex-basis:100%}.presetToggle{margin-left:auto}.presetGrid{grid-template-columns:1fr}#scenarios .missionPreset{display:grid;grid-template-columns:72px 1fr;gap:4px 10px;padding:10px}.presetArt{grid-row:1/3;margin:0;overflow:hidden;border-radius:7px}.presetArt .vista{height:100%}.presetArt .vista i{width:220%;left:-60%}.presetArt b{font-size:0;gap:0;right:2px;top:2px}.presetArt b svg{width:16px;height:16px}.missionPreset>span:last-child{grid-column:1/-1}}
 </style></head><body><div id="app"></div><dialog id="finale" aria-labelledby="finalTitle"></dialog><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <dialog id="mixer" aria-labelledby="audioTitle">
 <form method="dialog">
@@ -1407,6 +1426,33 @@ function trackSettings(host){
  });
  return '<fieldset class="sidePicker"><legend class="subcaption">Сторона основного поля</legend><div>'+options.join('')+'</div></fieldset>';
 }
+function scenarioPicker(host){
+ const list=S.defs.scenarios;
+ if(!list)return '';
+ const selected=list[S.scenario],off=host?'':'disabled';
+ const open=document.querySelector('#scenarios')?.open;
+ const items=Object.entries(list).map(([key,p])=>{
+   const active=S.scenario===key;
+   return `<button type="button" class="missionPreset" data-a="scenario" data-v="${key}" aria-pressed="${active}" ${off}>
+    <span class="presetArt">${landscape(p.art)}${active?'<b>'+glyph('check')+' Обрано</b>':''}</span>
+    <strong>${esc(p.title)}</strong>
+    <span class="presetMeta">${p.min===p.max?'Для двох':p.min+'–'+p.max+' гравців'} · Складність ${p.level}/5</span>
+    <span>${esc(p.note)}</span></button>`;
+ }).join('');
+ return `<details id="scenarios" class="bay" ${open?'open':''}>
+ <summary><span>${glyph('planet')} Сценарії гри</span><strong>${esc(selected?.title||'Власні налаштування')}</strong><span class="presetToggle"></span></summary>
+ <p>${host?'Оберіть сценарій або змініть правила нижче. Кількість гравців і складність орієнтовні.':'Сценарій обирає господар кімнати.'}</p>
+ <div class="presetGrid">${items}
+ ${host?['random','custom'].map(key=>{
+   const roll=key==='random';
+   return `<button class="missionPreset" data-a="scenario" data-v="${key}" ${roll?'':'aria-pressed="'+(!selected)+'"'}>
+    <span class="presetArt">${landscape(roll?'lFog':'artefact')}</span>
+    <strong>${roll?'Випадкова експедиція':'Власні налаштування'}</strong>
+    <span class="presetMeta">${roll?'За кількістю гравців':'Ручний вибір'}</span>
+    <span>${roll?'Вибрати інший сценарій для вашої команди. Якщо ви самі в лобі, доступні всі сім.':'Зберегти поточні параметри й перейти до вибору поля, доповнень і локацій.'}</span></button>`;
+ }).join(''):''}</div>
+ </details>`;
+}
 function lobby(){
  syncFinale(null);
  syncChoice(null);
@@ -1433,6 +1479,7 @@ function lobby(){
  <div class="launch">${host?`<button data-a="start" ${count<2?'disabled':''}>Почати гру ${glyph('arrow')}</button><small>${count<2?'Потрібен ще один гравець':'Усе готово до старту'}</small>`:'<small>Очікуємо старту від господаря кімнати</small>'}</div>
  </section></aside>
  <main class="console">
+ ${scenarioPicker(host)}
  <section class="bay"><h2>${glyph('settings')} Налаштування гри</h2>
  <div class="settingsline"><label class="beastpick" for="cp"><strong>Хто грає за Істоту?</strong><select id="cp" ${locked}><option value="">Випадковий гравець</option>${S.players.map(p=>`<option value="${p.id}" ${S.creaturePick===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  ${toggle('ex',S.expert,'Для досвідчених','Після втрати останньої волі у фазі 3 повертаються лише 2 фішки.')}</div>
@@ -1591,7 +1638,8 @@ const marks={
  haven:['Притулок','M2 14h20l-5 5H7ZM5 14V9l4-2v7M9 7l4-4v11M13 8h4v6M17 10h3v4M10 22h4'],
  dna:['ДНК','M6 2c0 12 12 8 12 20M18 2C18 14 6 10 6 22M7 5h10M9 9h6M9 15h6M7 19h10'],
  beacon:['Передавач','M12 9l-4 12M12 9l4 12M9 17h6M8 5Q4 9 8 13M16 5q4 4 0 8M5 2Q-2 9 5 16M19 2q7 7 0 14'],
- shield:['Криївка','M12 2 21 6v5q0 6-9 11-9-5-9-11V6ZM12 6v11M7 9l5-3 5 3'],
+ hideout:['Криївка · жетон Істоти тут заборонено до кінця раунду','M2 19 12 4l10 15H2Zm6 0 4-7 4 7'],
+ shield:['Щит Купола · на локації №4 асиміляція відступає на 1. Щит не захищає від Істоти.','M12 2 21 6v5q0 6-9 11-9-5-9-11V6ZM12 6v11M7 9l5-3 5 3'],
  alarm:['Тривога','M12 2 23 21H1ZM12 9v5M12 17v.5'],
  block:['Силове поле','M8 2h8l6 6v8l-6 6H8l-6-6V8ZM6 6l12 12'],
  eruption:['Катаклізм','M1 21l8-12h6l8 12ZM12 2v4M5 4l3 2M19 4l-3 2M9 10l3 6 3-6'],
@@ -1692,7 +1740,7 @@ function artNear(g,x,n){
 function horizonPanel(g){
  const z=g.horizons;if(!z)return '';
  const notes=[];
- if(z.shield)notes.push(glyph('shield')+' Щит · '+z.shield+' / 4');
+ if(z.shield)notes.push(glyph('shield')+' Щит Купола · '+z.shield+'/4. На №4 асиміляція відступає на 1, а щит повертається на №1. Від Істоти не захищає.');
  if(z.maze)notes.push(glyph('land')+' Лабіринт · відкрито '+Object.keys(z.maze.numbers).length+' / 5'+(z.maze.draft?' · скид — '+(z.maze.discard.join(', ')||'порожній'):''));
  if(z.jam)notes.push('Завада · Істота лише на 1–5');
  if(z.torment)notes.push('Мордування · опір заборонено');
@@ -2088,7 +2136,7 @@ const routeAction=onRoute?routeControl(my,route,plan,lockedRoute):'';
 const pool=!isC&&g.phase==='recon'&&!aw&&!ui.pend&&(!g.P[S.me].locked||ui.swap)?reconPool(g,my):null;
 
 const shl=[].concat(...g.fx.shelter);let tiles='';for(let n=1;n<=10;n++){const t=[];if(tk){if(tk.creature===n||tk.second===n)t.push(glyph('beast'));if(tk.target&&tk.target.includes(n))t.push(glyph('target'));(tk.artemia||[]).forEach(a=>{if(a===n)t.push(glyph('artemia'))})}
-if((g.r&&!g.r.variant&&g.r.pos===n))t.push(glyph('haven'));if(g.r?.drops.includes(n))t.push(glyph('dna'));if(g.horizons?.shield===n)t.push(glyph('shield'));if(g.horizons?.stashes[n])t.push(glyph('med'));if(n===4&&g.transmitter)t.push(glyph('beacon'));if(shl.includes(n))t.push(glyph('shield'));if(g.fx.alarm.includes(n))t.push(glyph('alarm'));if(g.fx.forbidden.includes(n))t.push(glyph('block'));if(g.fx.cataclysm.includes(n))t.push(glyph('eruption'));if(!g.tokens&&g.fx.forbidden.includes(n))t.push(glyph('target'));
+if((g.r&&!g.r.variant&&g.r.pos===n))t.push(glyph('haven'));if(g.r?.drops.includes(n))t.push(glyph('dna'));if(g.horizons?.shield===n)t.push(glyph('shield'));if(g.horizons?.stashes[n])t.push(glyph('med'));if(n===4&&g.transmitter)t.push(glyph('beacon'));if(shl.includes(n))t.push(glyph('hideout'));if(g.fx.alarm.includes(n))t.push(glyph('alarm'));if(g.fx.forbidden.includes(n))t.push(glyph('block'));if(g.fx.cataclysm.includes(n))t.push(glyph('eruption'));if(!g.tokens&&g.fx.forbidden.includes(n))t.push(glyph('target'));
 const pd=ui.pend,sel=pd&&((pd.type==='hybnyi'&&g.tokens&&[g.tokens.creature,g.tokens.second].some(x=>x&&adjc(x,n))&&![g.tokens.creature,g.tokens.second].includes(n)&&!shl.includes(n)&&!(g.horizons?.jam&&n>5))||(pd.type==='kryivka'&&pd.sel.length===1&&adjc(pd.sel[0],n))||(pd.type==='holohrama'&&g.tokens&&(pd.from?artNear(g,pd.from,n):g.tokens.artemia.includes(n)))||(pd.type==='h-pair'&&pd.sel.length===1&&adjc(pd.sel[0],n))||(pd.type==='h-obkhid'&&pd.from!=null&&adjc(pd.from,n)));
 const wids=g.order.filter(id=>{const w=g.P[id].where||g.P[id].played;return w&&w.includes(n)}),wl=isMob()?(isMini()?3:4):5,wcol=id=>COL[g.order.indexOf(id)%COL.length];
 const who=wids.slice(0,wl).map(id=>`<span class="who" title="${esc(nm(id))}" style="--c:${wcol(id)}"><span class="wn">${esc(nm(id).slice(0,9))}</span><span class="wi">${esc(nm(id).slice(0,1).toUpperCase())}</span></span>`).join('')+(wids.length>wl?`<span class="who more" title="${esc(wids.slice(wl).map(nm).join(', '))}">+${wids.length-wl}</span>`:'');
@@ -2117,7 +2165,7 @@ g.hunt.played.forEach((k,i)=>{const d=H[k]||{name:k,text:''},via=g.hunt.via&&g.h
 (f.sl||[]).forEach(x=>{const d=V[x.k]||{name:x.k,text:''};c+=`<div class="ntc sv"><b>${glyph('med')} Виживання: «${esc(d.name)}» — ${esc(nm(x.pid))}</b><span>${esc(d.text)}</span></div>`});
 if(f.despair&&g.phase==='recon')l+='<li>Якщо ви вже обрали локацію — її можна змінити, поки Істота не перейшла до Полювання</li>';
 if(f.forbidden.length)l+=`<li>${glyph('block')} Заборонені локації (Силове поле): <b>${f.forbidden.map(LN).join(' і ')}</b></li>`;
-if(f.shelter.length)l+=`<li>${glyph('shield')} Криївка: жетон Істоти не можна ставити в <b>${[].concat(...f.shelter).map(LN).join(', ')}</b>; карти Полювання з символом Цілі не грають</li>`;
+if(f.shelter.length)l+=`<li>${glyph('hideout')} Криївка: жетон Істоти не можна ставити в <b>${[].concat(...f.shelter).map(LN).join(', ')}</b>; карти Полювання з символом Цілі не грають</li>`;
 if(f.alarm.length)l+=`<li>${glyph('alarm')} Тривога: жетони Полювання не діють, ефект неактивний — <b>${f.alarm.map(LN).join(', ')}</b></li>`;
 if(f.cataclysm.length)l+=`<li>${glyph('eruption')} Ефект неактивний (Катаклізм): <b>${f.cataclysm.map(LN).join(', ')}</b></li>`;
 if(f.epidemic.length)l+=`<li>Епідемія: обрано <b>${N(f.epidemic)}</b></li>`;
@@ -2353,6 +2401,14 @@ case'roomcode':case'copy':{
    field.hidden=true;field.value=location.origin+'/?room='+S.room;
  }
  return toast(code?'Код скопійовано':'Запрошення скопійовано');
+}
+case'scenario':{
+ const result=await post('scenario',{key:v});
+ if(!result?.err&&v==='custom'){
+   $('#scenarios').open=false;
+   $('.settingsline')?.scrollIntoView({block:'center'});
+ }
+ return;
 }
 case'start':return post('start');
 case'reviewGame':$('#finale').close();return $('#actions')?.scrollIntoView({block:'start'});

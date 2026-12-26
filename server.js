@@ -1020,7 +1020,7 @@ function nextTurn(g){
 // ===== Представлення стану для гравця (приховує чужі секрети) =====
 function view(room, pid) {
   const v = { trackSide:room.trackSide||'classic', baseTen:room.baseTen||'artefact',refuge:!!room.refuge,variant:!!room.variant,promos:room.promos||{},room: room.code, me: pid, host: room.hostId, expert: room.expert, hz: room.hz, creaturePick: room.creaturePick, started: !!room.g, players: room.players.map(p => ({ id: p.id, name: p.name, on: p.conn > 0, left: !!p.left })), defs: { LOC: room.g ? room.g.locs : LOC, HUNT, SURV } };
-  const g = room.g; if (!g){v.defs.trackSides=TRACK_SIDES;if(room.refuge)v.defs.R=R.D;if(room.hz?.on)v.defs.HZ=mkLocs(LOC_HZ);return v;}
+  const g = room.g; if (!g){v.scenario=room.scenario||'custom';v.defs.scenarios=scenarios;v.defs.trackSides=TRACK_SIDES;if(room.refuge)v.defs.R=R.D;if(room.hz?.on)v.defs.HZ=mkLocs(LOC_HZ);return v;}
   const isC = pid === g.cid, show = g.revealed || g.phase === 'over';
   v.g = {
     turn: g.turn, phase: g.phase, rescue: g.rescue, assim: g.assim, star: TRK.STAR, len: TRK.LEN, trackSide:g.trackSide, artemiaSpaces:TRACK_SIDES[g.trackSide], over: g.over, cid: g.cid, order: g.order,
@@ -1044,6 +1044,44 @@ function view(room, pid) {
 
 // ===== API =====
 const clean = s => String(s || '').replace(/[<>]/g, '').trim().slice(0, 16);
+// Scenario settings are applied together before broadcasting one lobby update.
+const scenarios = {
+  first: {title:'Перша експедиція',art:'explorer',min:2,max:5,level:1,
+    note:'Класичне поле й базові локації. Перехитріть Істоту без додаткових здібностей.'},
+  wake: {title:'Пробудження Істоти',art:'lair',min:2,max:4,level:2,
+    note:'Аватари проти однієї еволюції. Артефакт копіює ефект зі скиду.',
+    alternating:true,variant:true,baseTen:'artefactCopy'},
+  unknown: {title:'Невідома планета',art:'maze',min:3,max:7,level:3,
+    note:'Аватари та Лабіринт із 10 карт. Досліджуйте приховану половину планети.',
+    alternating:true,variant:true,slots:[1,3,4,5],draft:true},
+  hunt: {title:'Смертельне полювання',art:'hunter',min:2,max:4,level:5,
+    note:'Лабіринт приховує Притулок. У грі є Нексус, Дрон D-1 і Тумани.',
+    refuge:true,slots:[1,2,3,4,5],promo:true},
+  haven: {title:'Останній притулок',art:'refuge',min:4,max:7,level:4,
+    note:'Притулок із чергуванням Артемії. Рятуйте вцілілих разом.',
+    alternating:true,refuge:true},
+  price: {title:'Ціна порятунку',art:'pole',min:3,max:5,level:4,
+    note:'Аватари та «За обріями». Витрачайте Волю на Полюсі й відновлюйте її на Архіпелазі.',
+    alternating:true,variant:true,slots:[1,2,6,7,8,9,10]},
+  duel: {title:'Дуель на Артемії',art:'rover',min:2,max:2,level:4,
+    note:'Притулок для двох. Планетохід відкриває доступ до Дрона D-1 і Туманів без Лабіринту.',
+    alternating:true,refuge:true,slots:[2,3,4],promo:true}
+};
+function applyScenario(room,key){
+  if(key==='random'){
+    const n=room.players.length;
+    const pool=Object.keys(scenarios).filter(k=>k!==room.scenario&&
+      (n<2||(scenarios[k].min<=n&&n<=scenarios[k].max)));
+    key=pool[rnd(pool.length)]||room.scenario;
+  }
+  if(key==='custom'){room.scenario=null;return}
+  if(typeof key!=='string'||!Object.hasOwn(scenarios,key))return 'Невідомий сценарій';
+  const p=scenarios[key];
+  Object.assign(room,{scenario:key,trackSide:p.alternating?'alternating':'classic',
+    baseTen:p.baseTen||'artefact',expert:false,refuge:!!p.refuge,variant:!!p.variant,
+    promos:{drone:!!p.promo,fog:!!p.promo},
+    hz:{on:!!p.slots,draft:!!p.draft,slots:(p.slots||SLOTS_HZ).slice()}});
+}
 function api(m) {
   if (m.a === 'create') {
     const name = clean(m.name); if (!name) return { err: 'Введіть ім\'я' };
@@ -1067,6 +1105,10 @@ function api(m) {
   const ast = g && g.P[pl.id], isC = g && pl.id === g.cid;
   if(g?.await&&room.resume&&!['leave','kick','close','answer'].includes(m.a))return {err:'Завершіть поточний вибір'};
   switch (m.a) {
+    case 'scenario':
+      if(!isHost||g)err='Недоступно';
+      else err=applyScenario(room,m.key);
+      break;
     case 'trackSide':
       if(!isHost||g||typeof m.key!=='string'||(m.key!=='random'&&!Object.hasOwn(TRACK_SIDES,m.key)))err='Недоступно';
       else room.trackSide=m.key;
@@ -1135,6 +1177,7 @@ function api(m) {
     if(g.r)for(const p of Object.values(g.P))if(p.hidden)p.hidden=p.hidden.filter(x=>p.disc.includes(x));
     if(g.over){g.phase='over';room.resume=null;room.gen=null;g.await=null}
   }
+  if(!err&&!g&&['trackSide','baseTen','promos','refuge','variant','expert','hz'].includes(m.a))room.scenario=null;
   if (!err) { settle(room); broadcast(room); }
   return err ? { err } : { ok: 1 };
 }
