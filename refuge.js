@@ -369,7 +369,7 @@ module.exports = function refuge({shuffle,rnd,L,adj,owns,restoreWill,drawSurv,dr
         const symbiosis=active(g,22);
         const old=yield* destroy(g,c,r.shown.filter(x=>r.hand.some(y=>D[x].level===D[y].level)));
         if(old)yield* show(room,yield* ask(g,c,'Мінливість',r.hand.filter(y=>D[y].level===D[old].level),name),0);
-        if(symbiosis&&!active(g,22))g.hunt.need.artemia--;
+        if(symbiosis&&!active(g,22)&&!g.flags.artemiaCard&&!g.flags.artemiaRepeat)g.hunt.need.artemia=0;
         break;
       }
       case 'h4':r.visible=[];break;

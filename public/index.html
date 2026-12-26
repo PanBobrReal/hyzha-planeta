@@ -1515,14 +1515,14 @@ function reconPool(g,my){
  return my.hand.concat(extra).filter(n=>!g.fx.forbidden.includes(n));
 }
 function tokenPlan(g){
- const n=g.hunt.need,d=ui.d,bonus=g.bonus?1:0;
+ const n=g.hunt.need,d=ui.d,bonus=g.bonus&&!n.artemia?1:0;
  const target=n.target&&!g.fx.forbidden.length?(n.pair?2:1):0;
- const singles=n.artemia-n.virus;
+ const singles=n.artemia&&!n.virus?1:0;
  return [
    ['c','beast','Істота',Number(!!d.c),1,1],
    ['t','target','Ціль',d.t.length,target,target],
    ['a','artemia','Артемія',d.a.length,singles,singles+bonus],
-   ['v','dna','Вірус',d.v.length,n.virus,n.virus]
+   ['v','artemia','Артемія · Вірус',d.v.length,n.virus,n.virus]
  ].filter(item=>item[5]>0);
 }
 function routeControl(my,route,plan,locked){
@@ -1788,7 +1788,7 @@ function routePanel(g){
  <div class="route" title="Сторона поля · ${sideLabels[g.trackSide]}">${trackBar(g)}</div>
  ${distance('Асиміляція','beast',g.assim-g.star,'assim')}
  ${g.track?.length?'<small>Фішки волі на треку · '+g.track.length+'</small>':''}
- ${g.bonus&&g.phase!=='over'?'<small>'+glyph('artemia')+' Істота може розмістити додатковий жетон Артемії.</small>':''}</section>`;
+ ${g.bonus&&g.phase!=='over'?'<small>'+glyph('artemia')+' Поле дозволяє розмістити жетон Артемії. У грі лише один такий жетон.</small>':''}</section>`;
 }
 function blockedEffect(g,n){
  const f=g.fx;
@@ -2131,7 +2131,12 @@ const reopened=!isC&&g.phase==='recon'&&ui.undoRequested&&!my.played.length&&!my
 if(reopened){resetRecon();delete ui.undoRequested}
 if(isC&&ui.pend?.type==='h-astroR'&&!resistingPlayers(g).length)ui.pend=null;
 const aw=g.await,mine=aw&&(aw.pid===S.me||(aw.pids&&aw.pids.includes(S.me))||((aw.kind==='window'||aw.kind==='window2')&&!isC)),PH={setup:'Підготовка',evolution:'Фаза 5 · Еволюція',recon:'Фаза 1: Розвідка',hunt:'Фаза 2: Полювання',payoff:'Фаза 3: Розплата',end:'Фаза 4: Кінець ходу',over:'Кінець гри'}[g.phase];
-if(isC&&g.phase==='hunt'&&!aw&&!g.tokens&&!tokenPlan(g).some(x=>x[0]===ui.mode))ui.mode='c';
+if(isC&&g.phase==='hunt'&&!aw&&!g.tokens){
+ const n=g.hunt.need;
+ if(n.virus||(!n.artemia&&!g.bonus))ui.d.a=[];
+ if(!n.virus){ui.d.v=[];ui.d.vp=null}
+ if(!tokenPlan(g).some(x=>x[0]===ui.mode))ui.mode=n.virus?'v':'c';
+}
 const dr=ui.d,fxx=g.fx,tk=g.tokens||(isC&&g.phase==='hunt'&&!aw?{creature:dr.c,target:fxx.forbidden.length?fxx.forbidden:dr.t,artemia:dr.a.concat(...dr.v,dr.vp==null?[]:[dr.vp])}:null);
 const plan={};let ctl='';
 if(g.phase==='over'){ctl=`<div class="msg"><h3>${g.over==='astro'?'Астронавтів врятовано! Перемога Астронавтів.':g.over==='abort'?'Гру завершено: гравець вийшов. Нову партію можна почати з лобі.':'Планета асимілювала Астронавтів. Перемога Істоти.'}</h3>${g.over==='abort'?'':'<button data-a="replayFinale">Переглянути фінал</button>'}${S.host===S.me?'<button class="pri" data-a="again">Нова гра (повернутись до лобі)</button>':'<span class="tag">Господар може почати нову гру.</span>'}</div>`}
@@ -2477,11 +2482,11 @@ else if(ui.mode==='t'){if(!need.target)return toast('Жетон Цілі пот�
  else if(d.t.length===1){if(!adjc(d.t[0],n))return toast('Оберіть сусідню локацію (по горизонталі або вертикалі) — вони підсвічені.');d.t.push(n)}
  else d.t=[n]}
 else if(ui.mode==='v'){if(d.vp==null)d.vp=n;else if(d.vp===n)d.vp=null;else if(adjc(d.vp,n)){if(d.v.length>=need.virus)d.v.shift();d.v.push([d.vp,n]);d.vp=null}else return toast('Оберіть сусідню локацію (по горизонталі або вертикалі) — вони підсвічені.')}
-else toggle(d.a,n,need.artemia-need.virus+(g.bonus?1:0));
+else if(!need.virus&&(need.artemia||g.bonus))toggle(d.a,n,1);
 const modes=tokenPlan(g),active=modes.find(x=>x[0]===ui.mode);
 if(active&&active[3]>=active[4]&&d.vp==null)ui.mode=modes.find(x=>x[3]<x[4])?.[0]||ui.mode;
 render()}return}
-case'tokens':{const need=g.hunt.need,d=ui.d;return post('tokens',{creature:d.c,target:g.fx.forbidden.length?[]:(need.target?d.t:[]),artemia:d.a.slice(0,need.artemia-need.virus+(g.bonus?1:0)),virus:d.v})}
+case'tokens':{const need=g.hunt.need,d=ui.d;return post('tokens',{creature:d.c,target:g.fx.forbidden.length?[]:(need.target?d.t:[]),artemia:!need.virus&&(need.artemia||g.bonus)?d.a.slice(0,1):[],virus:need.virus?d.v.slice(0,1):[]})}
 case'surv':{const c=S.my.surv.find(x=>x.id===n),p=g.P[S.me],k=c.k,pl=S.my.played;
 if(k==='shoste'){if(p.disc.length<=2)return post('surv',{id:n,cards:p.disc});ui.pend={type:k,id:n,sel:[]};return render()}
 if(k==='manevr'){if(pl.length===1)return post('surv',{id:n,loc:pl[0]});ui.pend={type:k,id:n};return render()}

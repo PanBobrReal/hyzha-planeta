@@ -364,7 +364,7 @@ function applyHunt(room, k, m) { // перевірка параметрів і �
       break;
     }
     case 'marevo': need.pair = true; break;
-    case 'virus': need.virus++; break;
+    case 'virus': need.virus=1; break;
     case 'kataklizm': if (!okLoc(m.loc)) return 'Оберіть локацію'; g.flags.cataclysm.push(m.loc); break;
     case 'prymus': if (!tgt) return 'Оберіть Астронавта'; if (tgt.hand.length > 2) g.q.push({ kind: 'prymus', pid: m.target }); break;
     case 'fobia':
@@ -402,7 +402,7 @@ function playHunt(room, m) {
   const err = HZ.invalidHunt(g,k)||applyHunt(room, k, m); if (err) return err;
   h.hand = h.hand.filter(x => x !== c); h.disc.push(c); h.played.push(k); h.via.push(c.k !== k); if(!c.intuition)g.flags.huntPlayed++;delete c.intuition;
   g.flags.cnt[k] = (g.flags.cnt[k] || 0) + 1;
-  if (d.sym?.includes('A')) h.need.artemia++;
+  if (d.sym?.includes('A')) { h.need.artemia=1; g.flags.artemiaCard=true; }
   if (d.sym?.includes('T')) h.need.target = true;
   L(g, `Істота грає карту Полювання «${HUNT[c.k].name}»${c.k !== k ? ` (копіює «${d.name}»)` : ''}.`);
   if (!g.await && g.q.length) g.await = g.q.shift();
@@ -516,7 +516,7 @@ function playSurv(room, pid, m) {
 
 // ===== Фаза 2: жетони Полювання =====
 function placeTokens(room, m) {
-  const g = room.g, n = g.hunt.need, bonus = inA(g) ? 1 : 0;
+  const g = room.g, n = g.hunt.need, bonus = inA(g) && !n.artemia ? 1 : 0;
   if(g.flags.jam&&m.creature>5)return 'Завада · оберіть локацію 1–5';
   if(g.flags.cnt.hunger&&!HZ.near([m.creature]).some(x=>!HZ.blocked(g,x)))return 'Голод потребує вільної сусідньої локації';
   if (!okLoc(m.creature)) return 'Розмістіть жетон Істоти';
@@ -534,7 +534,9 @@ function placeTokens(room, m) {
   const singles = Array.isArray(m.artemia) ? m.artemia : [], pairs = Array.isArray(m.virus) ? m.virus : [], sNeed = n.artemia - n.virus;
   if (!singles.every(okLoc)) return 'Некоректна локація';
   if (pairs.length !== n.virus || !pairs.every(q => Array.isArray(q) && q.length === 2 && q.every(okLoc) && adj(q[0], q[1]))) return `Вірус: оберіть пар суміжних локацій: ${n.virus}`;
-  if (singles.length < sNeed || singles.length > sNeed + bonus) return `Жетонів Артемії: від ${sNeed} до ${sNeed + bonus}`;
+  if (singles.length + pairs.length > 1) return 'У грі лише один жетон Артемії';
+  if (singles.length < sNeed) return 'Розмістіть жетон Артемії';
+  if (singles.length > sNeed + bonus) return 'Жетон Артемії недоступний';
   g.singles=singles.length;
   g.tokens = { creature: m.creature, target, artemia: singles.concat(...pairs) }; g.tokensSet = true;
   L(g, 'Істота розставила жетони.');
@@ -1024,7 +1026,7 @@ function view(room, pid) {
   const isC = pid === g.cid, show = g.revealed || g.phase === 'over';
   v.g = {
     turn: g.turn, phase: g.phase, rescue: g.rescue, assim: g.assim, star: TRK.STAR, len: TRK.LEN, trackSide:g.trackSide, artemiaSpaces:TRACK_SIDES[g.trackSide], over: g.over, cid: g.cid, order: g.order,
-    reserve: g.reserve, copies: g.copies, ids: g.ids, taken: g.taken, track: g.track, hz: g.hz, transmitter: g.transmitter, revealed: g.revealed, despair: g.flags.despair, bonus: inA(g), endWait: g.phase === 'end' ? [g.cid, ...g.order].filter(id => !(room.players.find(p => p.id === id) || {}).left && !g.endReady.includes(id)) : [],
+    reserve: g.reserve, copies: g.copies, ids: g.ids, taken: g.taken, track: g.track, hz: g.hz, transmitter: g.transmitter, revealed: g.revealed, despair: g.flags.despair, bonus: inA(g) && !g.hunt.need.artemia, endWait: g.phase === 'end' ? [g.cid, ...g.order].filter(id => !(room.players.find(p => p.id === id) || {}).left && !g.endReady.includes(id)) : [],
     tokens: (g.tokensSet || g.phase === 'payoff' || g.phase === 'end' || g.phase === 'over') ? g.tokens : null,
     fx: { despair: g.flags.despair, noHunt: g.flags.noHunt, smoke: g.flags.smoke, shelter: g.flags.shelter, alarm: g.flags.alarm, forbidden: g.flags.forbidden, cataclysm: g.flags.cataclysm, stasis: !!g.flags.cnt.stazys, chase: !!g.flags.cnt.pereslid, mutation: !!g.flags.cnt.mutatsiia, pereshkody: !!g.flags.cnt.pereshkody, clone: !!g.flags.cnt.klon, cruelty: g.flags.cnt.zhorstokist || 0, epidemic: g.flags.epidemic, premonition: g.flags.premonition, sl: g.flags.sl }, cready: g.cready, huntLimit: g.huntLimit, log: g.log.slice(-60),
     hunt: { count: g.hunt.hand.length, deck: g.hunt.deck.length, played: g.hunt.played, via: g.hunt.via, need: g.hunt.need, top: (g.hunt.disc.length && !HUNT[g.hunt.disc[g.hunt.disc.length - 1].k].copy) ? g.hunt.disc[g.hunt.disc.length - 1].k : null },
@@ -1143,7 +1145,12 @@ function api(m) {
     case 'toHunt':
       if (!isC || g.phase !== 'recon' || g.await) err = 'Недоступно';
       else if (!g.order.every(id => g.P[id].locked)) err = 'Не всі Астронавти обрали локацію';
-      else { if(g.r){g.hunt.need.artemia+=Number(R.active(g,22))+Number(!!g.r.repeat);g.r.repeat=false} g.phase = 'hunt'; L(g, 'Фаза 2: Полювання.'); } break;
+      else { if(g.r){
+        // All sources grant the same physical token. Keep repeat separate in case Symbiosis is removed.
+        g.flags.artemiaRepeat=!!g.r.repeat;
+        if(R.active(g,22)||g.flags.artemiaRepeat)g.hunt.need.artemia=1;
+        g.r.repeat=false;
+      } g.phase = 'hunt'; L(g, 'Фаза 2: Полювання.'); } break;
     case 'playHunt': err = !isC || !g || (g.await && g.await.kind !== 'window') ? 'Недоступно' : playHunt(room, m); break;
     case 'tokens': err = !isC || g.phase !== 'hunt' || g.await ? 'Недоступно' : placeTokens(room, m); if (!err){interrupt(room,(function*(){if(g.r)yield* R.beforeTokens(g);yield* HZ.placement(g)})(),()=>startWindow2(room));} break;
     case 'surv': err = !ast ? 'Лише для Астронавтів' : playSurv(room, pl.id, m); break;

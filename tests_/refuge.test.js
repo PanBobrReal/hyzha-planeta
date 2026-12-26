@@ -531,4 +531,37 @@ undoReconTests();
 console.log('OK · 420 games, 2–7 players · base / refuge / refuge + horizons / promos / variant / horizons / draft');
 
 }
+function singleArtemia(){
+ for(const combo of ['field','card','both','virus','stack','symbiosis','contagion']){
+  const refuge=['symbiosis','contagion'].includes(combo);
+  const r=create(2,refuge),g=setup(r),c=g.cid;
+  g.rescue=combo==='card'?6:12;
+  if(refuge){g.r.shown=combo==='contagion'?['e24']:['e22'];g.r.fresh=[];g.r.repeat=true}
+  r.send(g.order[0],'submit',{play:[1]});
+  r.send(c,'toHunt');
+  const paint=()=>browser.paint(view(r,c));
+  paint();
+  if(combo!=='card')vm.runInContext("ui.d.a=[3];ui.mode='a'",browser);
+  const hunt=k=>{const id=g.nid++;g.hunt.hand.push({id,k});r.send(c,'playHunt',{id})};
+  if(combo!=='field')hunt(combo==='virus'?'virus':'mutatsiia');
+  if(combo==='stack'){g.huntLimit=2;hunt('virus')}
+  paint();
+  const pair=combo==='virus'||combo==='stack';
+  assert.equal(view(r,c).g.bonus,combo==='field');
+  assert.equal(g.hunt.need.artemia,combo==='field'?0:1);
+  assert.equal(vm.runInContext("tokenPlan(S.g).filter(x=>x[0]==='a'||x[0]==='v').reduce((n,x)=>n+x[5],0)",browser),1);
+  if(pair)assert.equal(vm.runInContext('ui.d.a.length',browser),0);
+  const send=data=>api({a:'tokens',room:r.code,pid:c,tk:r.players.find(p=>p.id===c).tk,creature:5,...data});
+  const virus=pair?[[2,3]]:[];
+  assert(send({artemia:pair?[4]:[3,4],virus}).err);
+  if(combo!=='field')assert(send({artemia:[]}).err);
+  if(pair)assert(send({virus:[[1,3]]}).err);
+  r.send(c,'tokens',{creature:5,artemia:pair?[]:[2],virus});
+  if(combo==='contagion')answer(r);
+  const groups=require('../server').HZ.group(g);
+  assert.equal(groups.length,1,combo);
+  assert.equal(groups[0].length,pair||combo==='contagion'?2:1,combo);
+ }
+}
+singleArtemia();
 main().catch(err=>{console.error(err);process.exitCode=1});
