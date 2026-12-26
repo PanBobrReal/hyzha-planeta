@@ -1276,25 +1276,37 @@ button.audioKey,.station nav button.audioKey,.flightbar nav button.audioKey{
  .stationbar .orbit .sig{display:none}
  .endMast{letter-spacing:.06em}
 }
-#scenarios summary,#scenarios summary span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scenarios summary,#scenarios summary span,.presetActions,.presetLabel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #scenarios summary{cursor:pointer;list-style:none;color:var(--aq);font-weight:800}
 #scenarios summary::-webkit-details-marker{display:none}
 #scenarios summary strong{color:#ebf9ff;font-size:.94rem;margin-left:auto}
 .presetToggle:after{content:'Список ▾';font-size:.85rem;border:1px solid #68dace66;padding:6px 10px;border-radius:8px}
 #scenarios[open] .presetToggle:after{content:'Згорнути ▴'}
-#scenarios p{font-size:.9rem;color:#bcd3de;margin:13px 0}
-.presetGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
-#scenarios .missionPreset{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;border:1px solid #476273;background:#102332;color:#c5d8e4;min-width:0;padding:0 12px 13px;overflow:hidden;text-align:left;white-space:normal;font:inherit;font-size:.89rem;line-height:1.38;border-radius:12px;opacity:1}
-#scenarios .missionPreset:is([aria-pressed=true],:enabled:hover){border-color:#79ead3;background:#163941;box-shadow:inset 0 0 0 1px #79ead3}
-#scenarios .missionPreset strong{color:white;font-size:1.04rem}
-.presetArt{position:relative;margin:0 -12px 5px}
-.presetArt .vista{margin:0;width:100%;height:78px}
-.presetArt .vista i{min-height:100%}
-.presetArt b{position:absolute;right:7px;top:7px;display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:#08242af5;color:#8effdf}
-.presetMeta{color:#8ce5dc;font-size:.81rem;font-weight:700}
-
+.presetLabel{margin:16px 0 9px;color:#dfedf6;font-weight:700;font-size:.95rem;justify-content:space-between}
+.presetLabel small,#scenarios .presetNote{font-weight:400;color:#aec4d5;font-size:.86rem}
+#scenarios .missionPreset{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 14px;width:100%;margin:7px 0;border:1px solid #344d61;border-left:3px solid var(--rank);background:#102131;text-align:left;white-space:normal;padding:11px 14px;border-radius:10px;opacity:1;line-height:1.35;min-width:0}
+#scenarios .missionPreset:enabled:hover{background:#193448}
+#scenarios .missionPreset[aria-pressed=true]{background:#14343c;box-shadow:inset 0 0 0 1px #71dbc8}
+.missionPreset strong{font-size:1rem;color:#f5fbff}
+.missionPreset .presetNote{grid-column:1}
+.presetCount,.presetRank{grid-column:2;justify-self:end;white-space:nowrap;font-size:.83rem}
+.presetCount{color:#b2cad9;font-weight:500}
+.presetRank{grid-row:1;color:var(--rank);background:color-mix(in srgb,var(--rank) 10%,transparent);border-radius:6px;padding:3px 8px;font-weight:800}
+.presetActions{margin-top:13px}
+#scenarios .presetActions button{flex:1 1 190px;justify-content:center;min-height:44px}
+#scenarios .presetMore summary{font-size:.9rem;min-height:36px;margin-top:8px}
+#scenarios .presetMore summary:before{content:'▸'}
+#scenarios .presetMore[open] summary:before{content:'▾'}
+#scenarios .presetWarning{font-size:.9rem;color:#ffcc89;margin:9px 0}
 .tk .sig-hideout{color:#7ef0bf}
-@media(max-width:600px){#scenarios summary strong{order:3;flex-basis:100%}.presetToggle{margin-left:auto}.presetGrid{grid-template-columns:1fr}#scenarios .missionPreset{display:grid;grid-template-columns:72px 1fr;gap:4px 10px;padding:10px}.presetArt{grid-row:1/3;margin:0;overflow:hidden;border-radius:7px}.presetArt .vista{height:100%}.presetArt .vista i{width:220%;left:-60%}.presetArt b{font-size:0;gap:0;right:2px;top:2px}.presetArt b svg{width:16px;height:16px}.missionPreset>span:last-child{grid-column:1/-1}}
+@media(max-width:680px){
+ #scenarios>summary strong{order:3;flex-basis:100%}.presetToggle{margin-left:auto}
+ #scenarios .missionPreset{padding:10px;gap:5px 8px;grid-template-columns:1fr auto}
+ #scenarios .missionPreset strong{grid-column:1/-1}
+ #scenarios .presetRank{grid-row:2;grid-column:1;justify-self:start}
+ #scenarios .presetCount{grid-row:2}
+ #scenarios .presetNote{grid-column:1/-1}
+}
 </style></head><body><div id="app"></div><dialog id="finale" aria-labelledby="finalTitle"></dialog><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <dialog id="mixer" aria-labelledby="audioTitle">
 <form method="dialog">
@@ -1429,28 +1441,28 @@ function trackSettings(host){
 function scenarioPicker(host){
  const list=S.defs.scenarios;
  if(!list)return '';
- const selected=list[S.scenario],off=host?'':'disabled';
- const open=document.querySelector('#scenarios')?.open;
- const items=Object.entries(list).map(([key,p])=>{
+ const selected=list[S.scenario],count=S.players.length;
+ const previous=document.querySelector('#scenarios');
+ const fits=p=>count>=p.min&&count<=p.max;
+ const options=Object.entries(list).sort((a,b)=>a[1].level-b[1].level);
+ const ranks=['','#77e8a4','#78cfff','#ffda7d','#ffa16c','#ff808c'];
+ const rows=entries=>entries.map(([key,p])=>{
    const active=S.scenario===key;
-   return `<button type="button" class="missionPreset" data-a="scenario" data-v="${key}" aria-pressed="${active}" ${off}>
-    <span class="presetArt">${landscape(p.art)}${active?'<b>'+glyph('check')+' Обрано</b>':''}</span>
-    <strong>${esc(p.title)}</strong>
-    <span class="presetMeta">${p.min===p.max?'Для двох':p.min+'–'+p.max+' гравців'} · Складність ${p.level}/5</span>
-    <span>${esc(p.note)}</span></button>`;
+   return `<button type="button" class="missionPreset" style="--rank:${ranks[p.level]}" data-a="scenario" data-v="${key}" aria-pressed="${active}" ${host?'':'disabled'}>
+    <strong>${active?glyph('check')+' ':''}${esc(p.title)}</strong>
+    <span class="presetRank">Складність ${p.level}/5</span>
+    <span class="presetNote">${esc(p.note)}</span>
+    <span class="presetCount">${p.min===p.max?'Для двох':p.min+'–'+p.max+' гравців'}</span></button>`;
  }).join('');
- return `<details id="scenarios" class="bay" ${open?'open':''}>
- <summary><span>${glyph('planet')} Сценарії гри</span><strong>${esc(selected?.title||'Власні налаштування')}</strong><span class="presetToggle"></span></summary>
- <p>${host?'Оберіть сценарій або змініть правила нижче. Кількість гравців і складність орієнтовні.':'Сценарій обирає господар кімнати.'}</p>
- <div class="presetGrid">${items}
- ${host?['random','custom'].map(key=>{
-   const roll=key==='random';
-   return `<button class="missionPreset" data-a="scenario" data-v="${key}" ${roll?'':'aria-pressed="'+(!selected)+'"'}>
-    <span class="presetArt">${landscape(roll?'lFog':'artefact')}</span>
-    <strong>${roll?'Випадкова експедиція':'Власні налаштування'}</strong>
-    <span class="presetMeta">${roll?'За кількістю гравців':'Ручний вибір'}</span>
-    <span>${roll?'Вибрати інший сценарій для вашої команди. Якщо ви самі в лобі, доступні всі сім.':'Зберегти поточні параметри й перейти до вибору поля, доповнень і локацій.'}</span></button>`;
- }).join(''):''}</div>
+ const solo=count<2,other=options.filter(([,p])=>!fits(p));
+ return `<details id="scenarios" class="bay" ${previous?.open?'open':''}>
+ <summary><span>Сценарії гри</span><strong>${esc(selected?.title||'Власні налаштування')}</strong><span class="presetToggle"></span></summary>
+ <div class="presetLabel">${solo?'Усі сценарії':'Рекомендовано для '+count+' гравців'}<small>У кімнаті ${count} / 7</small></div>
+ ${solo?'<p class="presetNote">Коли приєднається ще один гравець, тут з’являться рекомендації.</p>':''}
+ ${!solo&&selected&&!fits(selected)?'<p class="presetWarning">Обраний сценарій розрахований на іншу кількість гравців. Налаштування збережено.</p>':''}
+ <div class="presetList">${rows(solo?options:options.filter(([,p])=>fits(p)))}</div>
+ ${!solo&&other.length?`<details class="presetMore" ${previous?.querySelector('.presetMore')?.open?'open':''}><summary>Інші сценарії (${other.length})</summary>${rows(other)}</details>`:''}
+ ${host?`<div class="presetActions"><button data-a="scenario" data-v="random">Випадкова експедиція</button><button data-a="scenario" data-v="custom">Власні налаштування</button></div>`:'<small>Сценарій обирає господар кімнати.</small>'}
  </details>`;
 }
 function lobby(){
