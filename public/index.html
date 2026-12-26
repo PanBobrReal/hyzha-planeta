@@ -1431,6 +1431,53 @@ body:has(#lobbyDialog[open]){overflow:hidden}
 .station .launch button .sig{display:none}
 .station .lobbyTools button{flex-basis:115px}
 }
+
+/* Lobby controls keep their own geometry regardless of the adjacent column. */
+.station .stationgrid{align-items:start}
+.station .stationgrid .dock .crewbay{height:auto;align-self:start}
+.station .config .expgrid .switchrow{min-height:84px}
+.config .expgrid .switchrow small{line-height:1.35}
+.fieldPreview{display:none}
+@media(min-width:1001px) and (min-height:855px){
+ .station .fieldPreview{display:block;padding:12px 15px}
+ .fieldCaption{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:15px}
+ .fieldCaption span{color:#a6c5d1;font-size:13px}
+ .fieldMap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+ .station .fieldMap .sitepic{height:clamp(54px,calc((100svh - 748px)/2),108px);width:100%;padding:0;min-width:0;border:1px solid #425769;border-radius:9px;overflow:hidden}
+ .station .fieldMap .sitepic:hover{border-color:var(--ice)}
+ .fieldMap .sitepic strong{left:8px;bottom:5px;font:700 14px/1.2 'Exo 2',sans-serif;color:white}
+ .fieldMap .siteid{top:5px;left:6px;font-size:11px;padding:2px 5px}
+ .fieldMap .sitepic .vista i{min-height:100%}
+}
+@media(max-width:680px){
+ .station .config .expgrid .switchrow{min-height:49px}
+}
+#lobbyDialog{height:min(740px,90vh);height:min(740px,90svh)}
+#lobbyDialog:has([data-pane="scenarios"]:not([hidden])){height:min(660px,92svh)}
+#lobbyContent{flex:1;scrollbar-gutter:stable}
+#lobbyTabs,#lobbyDialog header{flex:none}
+#lobbyContent .refbox{margin:0 0 10px}
+#lobbyContent .refbox .tag{display:flex;align-items:center;gap:7px}
+#lobbyContent .refbox .tag .sig{flex:none}
+dialog#choice{width:min(var(--frameWidth,840px),94vw);height:min(var(--frameHeight,530px),90svh)}
+#choice .choiceBody{flex:1 1 auto;scrollbar-gutter:stable;scrollbar-color:#466678 transparent}
+#choice .choiceBody>.choiceBar:only-child{margin-block:auto}
+#choice .choiceBody>.choiceBar{align-content:start}
+#choice header,#choice footer{max-height:34%;overflow:auto;scrollbar-width:thin}
+#choice footer{margin-top:auto}
+@media(max-width:600px){
+ dialog#choice{width:100%;height:min(var(--frameHeight,530px),90svh)}
+ #lobbyContent,#choice .choiceBody{scrollbar-gutter:auto}
+}
+
+@media(min-width:1001px){
+ .station .stationgrid .dock{align-self:start}
+ .station .stationgrid .dock .seats{grid-template-rows:repeat(7,minmax(46px,auto))}
+ .station .config .expgrid .switchrow{min-height:86px}
+}
+@media(min-width:1001px) and (max-width:1120px){
+ .station .config .expgrid .switchrow small{font-size:12px}
+}
 </style></head><body><div id="app"></div><dialog id="finale" aria-labelledby="finalTitle"></dialog><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <dialog id="mixer" aria-labelledby="audioTitle">
 <form method="dialog">
@@ -1588,6 +1635,26 @@ function scenarioPicker(host){
  ${host?`<div class="presetActions"><button data-a="scenario" data-v="random">Випадкова експедиція</button><button data-a="scenario" data-v="custom">Власні налаштування</button></div>`:'<small>Сценарій обирає господар кімнати.</small>'}
  </div>`;
 }
+function fieldPreview(){
+ const slots=S.hz?.on?S.hz.slots:[];
+ const maze=slots.includes(5),mixed=maze&&S.hz.draft&&!S.refuge;
+ const cells=terrain.map((key,i)=>{
+   const n=i+1;
+   let name=S.defs.LOC[n][0],page='base';
+   if(S.refuge&&n>5){
+     key=n===6&&S.promos?.drone?'lDrone':n===9&&S.promos?.fog?'lFog':'l'+n;
+     name=S.defs.R[key].name;page='refuge';
+   }else if(mixed&&n>5){
+     key='maze';name='Лабіринт';page='beyond';
+   }else if(slots.includes(n)){
+     key=worlds[i];name=S.defs.HZ[n][0];page='beyond';
+   }else if(n===10){
+     page='relic';key=S.baseTen==='random'?'artefact':S.baseTen||key;
+   }
+   return `<button data-a="pane" data-v="${page}" class="sitepic" aria-label="${n}. ${esc(name)}"><span class="siteid">${String(n).padStart(2,'0')}</span>${landscape(key)}<strong>${esc(name)}</strong></button>`;
+ }).join('');
+ return `<section class="bay fieldPreview"><div class="fieldCaption"><b>Локації експедиції</b><span>${maze?'№6–10 відкриває Лабіринт':'№1–5 у руці · №6–10 у запасі'}</span></div><div class="fieldMap">${cells}</div></section>`;
+}
 function switchLobbyPane(key,offset=0){
  const box=$('#lobbyDialog');
  if(!box)return;
@@ -1648,13 +1715,14 @@ function lobby(){
  ${trackSettings(host)}
  <div class="subcaption">Доповнення та режими</div><div class="expgrid">
  ${toggle('refuge',S.refuge,'Притулок','Вцілілі, еволюції та захист Притулку','haven')}
- ${toggle('variant',S.refuge||S.variant,'Аватари',S.refuge?'Автоматично з «Притулком». Кожен астронавт обирає одного з двох аватарів.':'Одна еволюція без поля Притулку','suit',S.refuge)}
+ ${toggle('variant',S.refuge||S.variant,'Аватари',S.refuge?'З Притулком оберіть 1 із 2 аватарів.':'Одна еволюція без поля Притулку','suit',S.refuge)}
  ${toggle('hz',hz,'За обріями','Нові локації та 28 карт полювання й виживання','land')}</div>
  <div class="lobbyTools">
  ${panes.some(p=>p[0]==='relic')?entry('relic','Артефакт №10',variants[S.baseTen||'artefact'][0],'will'):''}
  ${entry(hz?'beyond':S.refuge?'refuge':'base','Локації',hz||S.refuge?(host?'Налаштувати':'Переглянути'):'Базова гра','land')}
  ${hz||S.refuge?entry('guide','Довідник','Карти доповнень','manual'):''}
  </div></section>
+ ${fieldPreview()}
  </main></div>
  <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">
  <header><h2 id="lobbyHeading"></h2><button data-a="lobbyDone" autofocus>Готово</button></header>
@@ -2039,6 +2107,13 @@ function syncChoice(a,phase){
    box.innerHTML=locationDecision(a,S.g.P[S.me],true);
  }else if(a.kind==='refuge')buildRefugeChoice(box,a,phase);
  else buildPromptChoice(box,content,phase);
+ // Lock the frame until the player closes this sequence of choices.
+ if(!same&&!box.open){
+   const width=parseInt(box.style.getPropertyValue('--width'),10)||560;
+   const rich=width>600||box.querySelector('.refrow,.deckRow,.pickGrid,.locationHero,.evoMenu,.cards')||a.avatarKey||a.context;
+   box.style.setProperty('--frameWidth',Math.max(width,rich?700:560)+'px');
+   box.style.setProperty('--frameHeight',rich?'590px':'370px');
+ }
  if(a.context)box.querySelector('.choiceBody').insertAdjacentHTML('afterbegin',cardInfo(a.context));
  const avatarKey=a.avatarKey||(a.kind==='choose'&&a.more?.copy?S.g.r?.avatars[S.me]:null);
  if(avatarKey)box.querySelector('.choiceBody').insertAdjacentHTML('afterbegin',avatarInfo(avatarKey));
