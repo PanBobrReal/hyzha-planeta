@@ -1307,6 +1307,130 @@ button.audioKey,.station nav button.audioKey,.flightbar nav button.audioKey{
  #scenarios .presetCount{grid-row:2}
  #scenarios .presetNote{grid-column:1/-1}
 }
+
+.station{padding-bottom:12px}
+.station .stationbar{height:52px}
+.station .panorama{min-height:0;padding:13px 22px;gap:22px;flex-direction:row;align-items:center;justify-content:flex-start;background-position:50% 52%}
+.station .callsign button{font-size:32px;margin:2px 0}
+.station .stationgrid{gap:14px;margin-top:14px}
+.station .crewbay{position:static;height:100%;padding:14px}
+.station .crewbay .seats{gap:5px;flex:none;grid-template-rows:auto}
+.station .vacant,.station .member{min-height:38px;padding-block:4px}
+.station .launch{padding-top:10px}
+.station .config{padding:16px}
+.configTop,.lobbyTools,#lobbyDialog header,#lobbyTabs{display:flex;align-items:center;gap:10px}
+.configTop,#lobbyDialog header{justify-content:space-between}
+.configTop{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #304658}
+.station .configTop h2,#lobbyDialog h2{margin:0;font-size:17px}
+.station .lobbyEntry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;text-align:left;background:#122a38;border:1px solid #375665;color:#ebf9fc;padding:9px 12px;min-width:0;white-space:normal;line-height:1.25}
+.station .lobbyEntry:hover{background:#193946;border-color:var(--ice)}
+.lobbyEntry>.sig{color:var(--ice);font-size:19px}
+.station .lobbyEntry small{display:block;color:#a6c5d1;font-size:12px;font-weight:500;margin-bottom:2px}
+.lobbyEntry strong{font-size:14px}
+.configTop .lobbyEntry{min-width:44%;border-color:#468579;background:#143337}
+.station .config .subcaption{margin:12px 0 7px}
+.config .sidePicker{margin-top:0}
+.config .sideChoice{grid-template-rows:auto auto;padding:9px;gap:4px}
+.config .sideChoice>.sig,.config .sideDots{display:none}
+.config .expgrid,.config .sidePicker>div{gap:8px}
+.config .expgrid .switchrow{padding:11px}
+.config .expgrid .sig{display:none}
+.config .expgrid strong{display:block;color:var(--glow);font-size:14px;padding-right:37px}
+.config .expgrid small{font-size:13px}
+.config .expgrid input{right:9px;top:10px}
+.lobbyTools{padding-top:13px;margin-top:13px;border-top:1px solid #304658;align-items:stretch;flex-wrap:wrap}
+.lobbyTools button{flex:1 1 155px}
+#lobbyDialog{width:min(1060px,96vw);max-width:96vw;max-height:92dvh;border:1px solid #436476;border-radius:16px;padding:0;background:#0e1d2b;color:#edfaff;margin:auto;box-shadow:0 24px 80px #0009;overflow:hidden;font:inherit}
+#lobbyDialog[open]{display:flex;flex-direction:column}
+#lobbyDialog:has([data-pane="scenarios"]:not([hidden])){width:min(790px,96vw)}
+#lobbyDialog::backdrop{background:#020a13ba;backdrop-filter:blur(5px)}
+body:has(#lobbyDialog[open]){overflow:hidden}
+#lobbyDialog header{padding:12px 16px;background:#152b3b;border-bottom:1px solid #304658}
+#lobbyDialog header button,#lobbyTabs button[aria-pressed=true]{color:var(--ice);border:1px solid #509b90;background:#173f43}
+#lobbyTabs{flex-wrap:wrap;padding:10px 14px 0;gap:6px}
+#lobbyTabs button{font-size:14px;padding:7px 12px}
+#lobbyContent{padding:14px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#456276 transparent}
+#lobbyContent .bay,#lobbyContent .sectors{margin:0;padding:0;background:none;border:none;box-shadow:none}
+#lobbyContent .presetLabel{margin-top:0}
+#lobbyContent .sectors h3,#lobbyContent [data-pane=base] h3{display:none}
+#lobbyContent .relicbay h2{margin-bottom:10px}
+#lobbyDialog [hidden]{display:none}
+@media(max-width:1000px){
+ .station .vacant{display:none}
+ .station .crewbay{height:auto}
+ .station .stationgrid{grid-template-columns:1fr}
+ .station .dock{display:contents}
+ .station .crewbay .seats{display:flex;overflow-x:auto;gap:6px;scrollbar-width:thin}
+ .station .member{min-width:160px;flex:1 0 auto;max-width:100%}
+}
+@media(max-width:680px){
+ .station .stationgrid{gap:8px;margin-top:8px}
+ .station .panorama{gap:10px;justify-content:space-between;padding:9px 12px}
+ .station .invite{font-size:12px;min-height:40px;padding:7px;line-height:1.25;max-width:50%}
+ .station .callsign button{font-size:24px}.station .callsign span{font-size:10px}
+ .station .crewbay,.station .config{padding:10px}
+ .station .crewbay h2{margin-bottom:6px;font-size:14px}
+ .station .member{padding:4px 8px;min-width:142px}
+ .station .launch{padding-top:6px}
+ .station .launch button{min-height:42px;padding:8px}
+ .station .configTop h2{font-size:15px}
+ .configTop{display:grid;gap:7px;margin-bottom:8px;padding:0;border:none}
+ .configTop .lobbyEntry{width:100%}
+ .configTop{grid-template-columns:1fr}
+ .station .lobbyEntry{padding:7px 9px;gap:7px}
+ .station .config .settingsline{gap:9px;grid-template-columns:1fr}
+ .station .config .beastpick{display:flex;align-items:center;gap:8px;justify-content:space-between}
+ .config .beastpick select{margin:0;max-width:56%;min-height:40px;padding:5px}
+ .config .settingsline .switchrow{border:0;padding-left:0}
+ .config .sidePicker>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .config .sidePicker .sideChoice{display:flex;justify-content:center;min-height:42px;padding:5px 1px}
+ .config .sideChoice strong{font-size:clamp(11px,3.2vw,14px);gap:0}
+ .config .sideChoice input{position:absolute;opacity:0}
+ .config .sideChoice:focus-within{outline:2px solid white}
+ .config .sideChoice small{display:none}
+ .station .config .expgrid{grid-template-columns:1fr;gap:5px}
+ .config .expgrid .switchrow{padding:7px 48px 7px 10px}
+ .config .expgrid .switchrow strong{padding:0}
+ .config .expgrid .switchrow small{margin-top:2px;font-size:12px}
+ .config .expgrid .switchrow input{top:calc(50% - 10px)}
+ .lobbyTools{gap:6px;margin-top:8px;padding-top:8px}
+ .lobbyTools button{flex-basis:126px}
+ .lobbyTools .lobbyEntry{grid-template-columns:minmax(0,1fr) auto}
+ .lobbyTools .lobbyEntry>.sig:first-child{display:none}
+ #lobbyContent{padding:9px}
+ #lobbyTabs{padding:8px 8px 0}
+ #lobbyTabs button{flex:1 1 40%;justify-content:center;min-height:40px}
+}
+
+.config .sidePicker{margin-top:12px}
+.station .crewToggle{display:none}
+@media(max-width:1000px){
+.station .stationgrid{grid-template-columns:minmax(0,1fr)}
+.station .crewbay{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0;padding:8px}
+.station .crewbay h2,.station .crewToggle[aria-expanded=false]~.seats{display:none}
+.station .crewToggle{display:flex;justify-content:center;min-height:44px;padding:7px 10px;font-size:14px;color:var(--ice)}
+.crewToggle:after{content:'▾'}.crewToggle[aria-expanded=true]:after{content:'▴'}
+.station .crewbay .seats{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));overflow:visible}
+.station .crewbay .member{min-width:0}
+.station .crewbay .launch{margin:0;padding:0;grid-column:2;grid-row:1}
+.station .launch button{min-height:44px;font-size:14px;gap:5px;padding:6px}
+.station .launch button:enabled+small{display:none}
+.station .launch small{margin-top:2px}
+}
+@media(max-width:680px){
+.station .config .sidePicker{margin-top:9px}
+.station .config .settingsline .switchrow small{font-size:12px}
+.station .config .subcaption{margin:9px 0 6px}
+.station .configTop,.station .config,.station .sideChoice{min-width:0}
+.station .config .expgrid .switchrow{min-height:44px}
+.station .config .expgrid .switchrow small{line-height:1.24}
+.station .lobbyTools .lobbyEntry{min-height:44px}
+}
+@media(max-width:355px){
+.station .crewToggle{padding-inline:6px;font-size:13px;gap:4px}
+.station .launch button .sig{display:none}
+.station .lobbyTools button{flex-basis:115px}
+}
 </style></head><body><div id="app"></div><dialog id="finale" aria-labelledby="finalTitle"></dialog><dialog id="choice" class="mission" aria-labelledby="choiceTitle"></dialog><button id="resumeChoice" hidden data-a="resumeChoice">Повернутися до вибору</button><div id="toast" role="alert"></div>
 <dialog id="mixer" aria-labelledby="audioTitle">
 <form method="dialog">
@@ -1455,15 +1579,27 @@ function scenarioPicker(host){
     <span class="presetCount">${p.min===p.max?'Для двох':p.min+'–'+p.max+' гравців'}</span></button>`;
  }).join('');
  const solo=count<2,other=options.filter(([,p])=>!fits(p));
- return `<details id="scenarios" class="bay" ${previous?.open?'open':''}>
- <summary><span>Сценарії гри</span><strong>${esc(selected?.title||'Власні налаштування')}</strong><span class="presetToggle"></span></summary>
+ return `<div id="scenarios">
  <div class="presetLabel">${solo?'Усі сценарії':'Рекомендовано для '+count+' гравців'}<small>У кімнаті ${count} / 7</small></div>
  ${solo?'<p class="presetNote">Коли приєднається ще один гравець, тут з’являться рекомендації.</p>':''}
  ${!solo&&selected&&!fits(selected)?'<p class="presetWarning">Обраний сценарій розрахований на іншу кількість гравців. Налаштування збережено.</p>':''}
  <div class="presetList">${rows(solo?options:options.filter(([,p])=>fits(p)))}</div>
- ${!solo&&other.length?`<details class="presetMore" ${previous?.querySelector('.presetMore')?.open?'open':''}><summary>Інші сценарії (${other.length})</summary>${rows(other)}</details>`:''}
+ ${!solo&&other.length?`<details class="presetMore" ${previous?.querySelector?.('.presetMore')?.open?'open':''}><summary>Інші сценарії (${other.length})</summary>${rows(other)}</details>`:''}
  ${host?`<div class="presetActions"><button data-a="scenario" data-v="random">Випадкова експедиція</button><button data-a="scenario" data-v="custom">Власні налаштування</button></div>`:'<small>Сценарій обирає господар кімнати.</small>'}
- </details>`;
+ </div>`;
+}
+function switchLobbyPane(key,offset=0){
+ const box=$('#lobbyDialog');
+ if(!box)return;
+ const panes=[...box.querySelectorAll('[data-pane]')];
+ const pane=panes.find(x=>x.dataset.pane===key)||panes[0];
+ for(const item of panes)item.hidden=item!==pane;
+ for(const tab of box.querySelectorAll('[data-a="pane"]'))tab.setAttribute('aria-pressed',String(tab.dataset.v===pane.dataset.pane));
+ box.dataset.current=pane.dataset.pane;
+ $('#lobbyHeading').textContent=pane.dataset.title;
+ $('#lobbyTabs').hidden=pane.dataset.pane==='scenarios'||panes.length<3;
+ if(!box.open)box.showModal();
+ $('#lobbyContent').scrollTop=offset;
 }
 function lobby(){
  syncFinale(null);
@@ -1475,6 +1611,18 @@ function lobby(){
  ${p.id===S.host?glyph('crown'):host?`<button data-a="kick" data-v="${p.id}" aria-label="Вилучити гравця">${glyph('close')}</button>`:''}</div>`).join('');
  const toggle=(id,on,title,desc,icon='',required=false)=>`<label class="switchrow ${on?'active':''}" for="${id}">${icon?glyph(icon):''}<input type="checkbox" id="${id}" ${on?'checked':''} ${required?'disabled':locked}><strong>${title}</strong><small>${desc}</small></label>`;
  const hz=S.hz?.on;
+ const old=$('#lobbyDialog');
+ const saved=old?.open?{key:old.dataset.current,y:$('#lobbyContent').scrollTop}:null;
+ const selected=S.defs.scenarios?.[S.scenario];
+ const mismatch=selected&&count>1&&(count<selected.min||count>selected.max);
+ const panes=[
+   ['relic','Артефакт',artefactSetting(host)],
+   ['beyond','За обріями',hz?horizonsPicker(locked,toggle):''],
+   ['refuge','Притулок',S.refuge?refugePicker(locked):''],
+   ['base','Базові локації',baseLocations()],
+   ['guide','Довідник',(hz?horizonGallery():'')+(S.refuge?refGallery():'')]
+ ].filter(x=>x[2]);
+ const entry=(id,title,desc,icon)=>`<button class="lobbyEntry" data-a="pane" data-v="${id}">${glyph(icon)}<span><small>${title}</small><strong>${esc(desc)}</strong></span>${glyph('arrow')}</button>`;
  $('#app').innerHTML=`<div class="station">
  <header class="stationbar"><div class="orbit">${glyph('planet')}<span>ХИЖА <em>ПЛАНЕТА</em></span></div>
  <nav>${audioKey()}<button data-a="leave">${glyph('return')} Вийти</button>${host?'<button class="shutdown" data-a="close" title="Закрити кімнату для всіх">'+glyph('power')+'<span>Закрити кімнату</span></button>':''}</nav></header>
@@ -1486,13 +1634,15 @@ function lobby(){
  </section>
  <div class="stationgrid">
  <aside class="dock"><section class="bay crewbay">
- <h2>${glyph('crew')} Екіпаж <span class="crewcount">${count} / 7</span></h2>
+ <button class="crewToggle" data-a="crewToggle" aria-expanded="${document.querySelector('.crewToggle')?.getAttribute?.('aria-expanded')==='true'}">Екіпаж · ${count}/7</button><h2>${glyph('crew')} Екіпаж <span class="crewcount">${count} / 7</span></h2>
  <div class="seats">${team}${Array.from({length:7-count},(_,i)=>`<div class="vacant">${glyph('suit')} Вільне місце <span>0${count+i+1}</span></div>`).join('')}</div>
  <div class="launch">${host?`<button data-a="start" ${count<2?'disabled':''}>Почати гру ${glyph('arrow')}</button><small>${count<2?'Потрібен ще один гравець':'Усе готово до старту'}</small>`:'<small>Очікуємо старту від господаря кімнати</small>'}</div>
  </section></aside>
  <main class="console">
- ${scenarioPicker(host)}
- <section class="bay"><h2>${glyph('settings')} Налаштування гри</h2>
+ <section class="bay config">
+ <div class="configTop"><h2>${glyph('settings')} Налаштування гри</h2>
+ ${entry('scenarios','Сценарії гри',selected?.title||'Власні налаштування','planet')}</div>
+ ${mismatch?'<p class="presetWarning">Обраний сценарій розрахований на іншу кількість гравців.</p>':''}
  <div class="settingsline"><label class="beastpick" for="cp"><strong>Хто грає за Істоту?</strong><select id="cp" ${locked}><option value="">Випадковий гравець</option>${S.players.map(p=>`<option value="${p.id}" ${S.creaturePick===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  ${toggle('ex',S.expert,'Для досвідчених','Після втрати останньої волі у фазі 3 повертаються лише 2 фішки.')}</div>
  ${trackSettings(host)}
@@ -1500,12 +1650,20 @@ function lobby(){
  ${toggle('refuge',S.refuge,'Притулок','Вцілілі, еволюції та захист Притулку','haven')}
  ${toggle('variant',S.refuge||S.variant,'Аватари',S.refuge?'Автоматично з «Притулком». Кожен астронавт обирає одного з двох аватарів.':'Одна еволюція без поля Притулку','suit',S.refuge)}
  ${toggle('hz',hz,'За обріями','Нові локації та 28 карт полювання й виживання','land')}</div>
- ${hz?horizonsPicker(locked,toggle):''}
- ${S.refuge?refugePicker(locked):''}</section>
- ${artefactSetting(host)}
- ${baseLocations()}
- ${hz?horizonGallery():''}${S.refuge?refGallery():''}
- </main></div></div>`;
+ <div class="lobbyTools">
+ ${panes.some(p=>p[0]==='relic')?entry('relic','Артефакт №10',variants[S.baseTen||'artefact'][0],'will'):''}
+ ${entry(hz?'beyond':S.refuge?'refuge':'base','Локації',hz||S.refuge?(host?'Налаштувати':'Переглянути'):'Базова гра','land')}
+ ${hz||S.refuge?entry('guide','Довідник','Карти доповнень','manual'):''}
+ </div></section>
+ </main></div>
+ <dialog id="lobbyDialog" aria-labelledby="lobbyHeading">
+ <header><h2 id="lobbyHeading"></h2><button data-a="lobbyDone" autofocus>Готово</button></header>
+ <div id="lobbyTabs">${panes.map(([id,label])=>`<button data-a="pane" data-v="${id}">${label}</button>`).join('')}</div>
+ <div id="lobbyContent">
+ <section data-pane="scenarios" data-title="Сценарії гри" hidden>${scenarioPicker(host)}</section>
+ ${panes.map(([id,label,html])=>`<section data-pane="${id}" data-title="${label}" hidden>${html}</section>`).join('')}
+ </div></dialog></div>`;
+ if(saved)switchLobbyPane(saved.key,saved.y);
 }
 const printed=n=>S.g.horizons?.maze?.numbers[n]??n;
 const need=()=>ui.special==='escape'||S.my.mode==='escape'?3:S.my.mode&&S.my.mode!=='fjord'?2:1;
@@ -2414,12 +2572,12 @@ case'roomcode':case'copy':{
  }
  return toast(code?'Код скопійовано':'Запрошення скопійовано');
 }
+case'crewToggle':b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));return;
+case'pane':return switchLobbyPane(v);
+case'lobbyDone':return $('#lobbyDialog').close();
 case'scenario':{
  const result=await post('scenario',{key:v});
- if(!result?.err&&v==='custom'){
-   $('#scenarios').open=false;
-   $('.settingsline')?.scrollIntoView({block:'center'});
- }
+ if(!result?.err)$('#lobbyDialog')?.close();
  return;
 }
 case'start':return post('start');
