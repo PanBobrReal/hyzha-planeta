@@ -242,13 +242,19 @@
  panel.onclick=e=>{if(e.target===panel)panel.close()};
  document.addEventListener('visibilitychange',()=>{
    levels();
-   if(!ctx)return;
-   if(document.hidden)ctx.suspend().catch(()=>{});
+   if(document.hidden)ctx?.suspend().catch(()=>{});
    else start();
  });
+ // Autoplay may be blocked until a trusted gesture, including a tap in the name field.
+ function unlock(){
+   if(ctx?.state!=='running')start();
+ }
+ for(const event of ['pointerdown','touchend','keydown']){
+   document.addEventListener(event,unlock,{capture:true,passive:true});
+ }
  document.addEventListener('click',e=>{
    const b=e.target.closest('button');
-   if(!b||b.disabled||panel.contains(b))return;
+   if(!b||b.disabled||panel.contains(b))return unlock();
    start();
    if(b.hasAttribute('data-sound')){panel.showModal();return}
    if(['refpick','tile','act','evoPick','swopen','res','keep','mode','pr','ans-keep','ans-dl','ans-rov'].includes(b.dataset.a)||b.classList.contains('placePick'))play('slide',1.04);
@@ -274,4 +280,5 @@
    }
  };
  levels();
+ start();
 })();
